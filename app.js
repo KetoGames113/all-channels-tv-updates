@@ -14,7 +14,9 @@ function norm(s){return s.toLowerCase().replace(/[\u064B-\u0652ـ]/g,'').replace
 var AR={'ا':'a','ب':'b','ت':'t','ث':'t','ج':'g','ح':'h','خ':'k','د':'d','ذ':'d','ر':'r','ز':'z','س':'s','ش':'s','ص':'s','ض':'d','ط':'t','ظ':'z','غ':'g','ف':'f','ق':'k','ك':'k','ل':'l','م':'m','ن':'n'};
 function skel(s){return norm(s).replace(/(^| )ال/g,' ').replace(/[\u0621-\u064A]/g,function(c){return AR[c]||''}).replace(/sh/g,'s').replace(/p/g,'b').replace(/v/g,'f').replace(/[cq]/g,'k').replace(/j/g,'g').replace(/[aeiouwyh\W_]/g,'').replace(/(.)\1+/g,'$1')}
 var all=[],countries=[],view='home',cat='',country='',page=0,list=[],cur,si=0,hls,timer,hide,last,actx,gain,fit=0;
-function mk(a){return{id:a[0],name:a[1],n:norm(a[1]+' '+a[2]),k:skel(a[1]),c:a[3],cats:a[4],logo:a[5],s:a[6]}}
+/* روابط .ts الخام ما يشغلها HLS: نجرب نسخة m3u8 أولاً (متوفرة في كثير من السيرفرات) ثم الرابط الأصلي */
+function streams(s){return[].concat.apply([],s.map(function(x){return/\.ts(\?|$)/i.test(x[0])?[[x[0].replace(/\.ts(\?|$)/i,'.m3u8$1'),x[1]],x]:[x]}))}
+function mk(a){return{id:a[0],name:a[1],n:norm(a[1]+' '+a[2]),k:skel(a[1]),c:a[3],cats:a[4],logo:a[5],s:streams(a[6])}}
 function init(D){var dn;try{dn=new Intl.DisplayNames(['ar'],{type:'region'})}catch(e){}
  countries=D.co.map(function(c){var n=c[1];try{n=dn.of(c[0])||n}catch(e){}return{code:c[0],name:n,n:norm(n+' '+c[1])}});
  all=D.ch.map(mk)}
@@ -74,7 +76,13 @@ function buildUI(){ui.innerHTML='';ui.className='';locked=false;var top=el('div'
 function open_(c){cur=c;recent=[c.id].concat(recent.filter(function(x){return x!==c.id})).slice(0,4);save('recent',recent);$('player').hidden=false;document.body.style.overflow='hidden';buildUI();fit=set.fit;v.style.objectFit=['contain','cover','fill'][fit];ui.style.setProperty('--b',set.btn+'px');v.defaultPlaybackRate=v.playbackRate=set.speed;play(0);playBtn.focus();poke()}
 function stop(){clearTimeout(timer);if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load()}
 function play(i){stop();si=i;var u=cur.s[i][0];title.textContent=cur.name+(cur.s.length>1?' ('+(i+1)+'/'+cur.s.length+')':'');timer=setTimeout(fail,15000);spin('جاري الاتصال'+(cur.s.length>1?'، سيرفر '+(i+1):''));
- if(window.Hls&&Hls.isSupported()&&!/\.(mp4|mkv|mp3)(\?|$)/.test(u)){hls=new Hls({maxBufferLength:20,backBufferLength:60,startFragPrefetch:true});hls.on(Hls.Events.ERROR,function(e,d){if(d.fatal)fail()});hls.loadSource(u);hls.attachMedia(v)}else v.src=u}
+ if(window.Hls&&Hls.isSupported()&&!/\.(mp4|mkv|mp3|ts)(\?|$)/i.test(u)){hls=new Hls({maxBufferLength:20,backBufferLength:60,startFragPrefetch:true});recover(hls);hls.loadSource(u);hls.attachMedia(v)}else v.src=u}
+/* محاولة استعادة البث قبل الانتقال لسيرفر ثاني */
+function recover(h){var net=0,media=0;h.on(Hls.Events.FRAG_BUFFERED,function(){net=media=0});
+ h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal||h!==hls)return;
+  if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&!/^manifest/.test(d.details)&&net<3){net++;spin('انقطع البث، جاري إعادة الاتصال');setTimeout(function(){if(h===hls){h.startLoad();if(!v.paused)spin(null)}},2000*net)}
+  else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&media<2){media++;h.recoverMediaError()}
+  else fail()})}
 function fail(){if(si+1<cur.s.length)play(si+1);else{stop();mark(cur.id,0);spin('هذي القناة ما تشتغل الآن. البث واقف أو محجوب.',true);ui.classList.remove('off')}}
 function zap(d){var l=list.length?list:every(),i=l.map(function(c){return c.id}).indexOf(cur.id);open_(l[(i+d+l.length)%l.length])}
 function seek(d){var r=v.seekable;if(r.length)v.currentTime=Math.max(r.start(0),Math.min(r.end(r.length-1)-2,v.currentTime+d))}
