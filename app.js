@@ -1,3 +1,6 @@
+// رابط سيرفر Consumet الخاص بك (فاضي = معطل)، مثل: 'https://my-consumet.example.com'
+var ANIME_API='',ANIME_PROVIDER='hianime';
+var ANIME_JSON='https://raw.githubusercontent.com/KetoGames113/all-channels-tv-updates/main/arabic_anime.json';
 var $=function(i){return document.getElementById(i)},v=$('v');
 function load(k,d){try{return JSON.parse(localStorage[k])}catch(e){return d}}
 function save(k,x){try{localStorage[k]=JSON.stringify(x);return true}catch(e){return false}}
@@ -22,12 +25,12 @@ function sheet(title,items,sel,cb,search){var s=$('sheet'),box=el('div'),ul=el('
  if(search){var i=el('input');i.placeholder='اكتب اسم الدولة';i.oninput=function(){draw(norm(i.value))};box.appendChild(i)}
  box.appendChild(ul);s.appendChild(box);draw('');s.onclick=function(e){if(e.target===s)close()};(box.querySelector('input,.on')||ul.firstChild||box).focus()}
 function card(c){var b=btn('',null,function(){last=b;open_(c)},'card'),l=el('div','logo');l.innerHTML=ic('channel-placeholder');if(c.logo){var i=el('img');i.onload=function(){l.innerHTML='';l.className='logo has';l.appendChild(i)};i.src=c.logo}b.appendChild(l);b.appendChild(el('span','',c.name));b.setAttribute('data-id',c.id);if(c.c)b.appendChild(flag(c.c));badge(b,state(c.id));return b}
-var NAV=[['home','home','الرئيسية'],['matches','ball','المباريات'],['fav','star','المفضلة'],['mine','plus','قنواتي'],['settings','gear','الإعدادات']];
-function go(x){view=x;page=0;render()}
+var NAV=[['home','home','الرئيسية'],['matches','ball','المباريات'],['anime','spark','الأنمي والحلقات'],['fav','star','المفضلة'],['mine','plus','قنواتي'],['settings','gear','الإعدادات']];
+function go(x){if(window.animeHome)animeHome();view=x;page=0;render()}
 function render(){var V=$('view'),name;$('nav').innerHTML='';NAV.forEach(function(n){if(n[0]==='matches'&&!window.matches_)return;if(n[0]===view)name=n[2];$('nav').appendChild(btn(ic(n[1]),n[2],function(){go(n[0]);document.querySelector('#nav .on').focus()},n[0]===view?'on':''))});
  $('h').textContent=name;V.innerHTML='';$('pager').innerHTML='';var browse=view==='home'||view==='fav'||view==='mine';
  $('q').hidden=$('co').hidden=!browse;$('cats').hidden=view!=='home';document.body.style.setProperty('--w',set.w+'px');document.body.style.setProperty('--r',set.r);
- if(view==='settings')return settings(V);if(view==='matches')return window.matches_(V);
+ if(view==='settings')return settings(V);if(view==='matches')return window.matches_(V);if(view==='anime')return window.anime_&&window.anime_(V);
  var co=countries.filter(function(c){return c.code===country})[0];$('co').innerHTML=co?'':ic('globe');if(co)$('co').appendChild(flag(co.code));$('co').appendChild(el('span','',co?co.name:'كل الدول'));
  var q=norm($('q').value.trim()),k=skel(q),qc={};if(q.length>2)countries.forEach(function(c){if(c.n.indexOf(q)>-1)qc[c.code]=1});
  var src=view==='mine'?mine.map(mk):every();
@@ -78,13 +81,13 @@ function seek(d){var r=v.seekable;if(r.length)v.currentTime=Math.max(r.start(0),
 v.onwaiting=function(){spin('جاري التحميل')};v.onplaying=function(){spin(null);mark(cur.id,1);clearTimeout(timer);playBtn.innerHTML=ic('pause');poke()};v.onpause=function(){playBtn.innerHTML=ic('play')};v.onerror=function(){if(!hls&&v.getAttribute('src'))fail()};
 v.ontimeupdate=function(){var r=v.seekable;if(seekEl&&r.length)seekEl.value=(v.currentTime-r.start(0))/(r.end(0)-r.start(0))*1000||0};
 $('player').onclick=function(e){var t=e.target;if((t===ui||t.className==='mid')&&!ui.classList.contains('off')){clearTimeout(hide);ui.classList.add('off')}else poke()};ui.oninput=poke;
-window.goBack=function(){if(!$('sheet').hidden){$('sheet').hidden=true;(last&&$('player').hidden?last:playBtn||$('q')).focus();return true}if(!$('player').hidden){stop();$('player').hidden=true;document.body.style.overflow='';setTimeout(pump);if(view==='home')render();else if(last)last.focus();return true}if(view!=='home'){go('home');return true}return false};
+window.goBack=function(){if($('sheet').hidden&&window.animeBack&&animeBack())return true;if(!$('sheet').hidden){$('sheet').hidden=true;(last&&$('player').hidden?last:playBtn||$('q')).focus();return true}if(!$('player').hidden){stop();$('player').hidden=true;document.body.style.overflow='';setTimeout(pump);if(view==='home')render();else if(last)last.focus();return true}if(view!=='home'){go('home');return true}return false};
 $('q').oninput=function(){page=0;render()};$('co').onclick=function(){sheet('الدولة',[['','كل الدول']].concat(countries.map(function(c){return[c.code,c.name,c.n,c.code]})),country,function(x){country=x;page=0;render()},true)};
 CATS.forEach(function(x){$('cats').appendChild(btn(ic(x[0]||'all'),x[1],function(){cat=x[0];page=0;[].forEach.call($('cats').children,function(y){y.className=''});this.className='on';render()},x[0]?'':'on'))});
 document.addEventListener('keydown',function(e){var k=e.key,a=document.activeElement;if(k==='Escape'){goBack();return}
  var playing=!$('player').hidden;if(playing){if(k==='MediaPlayPause')playBtn.click();if(k==='MediaRewind')seek(-set.step);if(k==='MediaFastForward')seek(set.step);var hidden=ui.classList.contains('off');poke();if(hidden&&$('sheet').hidden){e.preventDefault();playBtn.focus();return}}
  var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];if(!d||((a.tagName==='INPUT')&&d[0]))return;e.preventDefault();
- var r=a.getBoundingClientRect(),best,sc=1e9,root=!$('sheet').hidden?$('sheet'):playing?$('player'):document;
+ var r=a.getBoundingClientRect(),best,sc=1e9,root=!$('sheet').hidden?$('sheet'):playing?$('player'):$('ap')&&!$('ap').hidden?$('ap'):document;
  [].forEach.call(root.querySelectorAll('button,input'),function(x){var b=x.getBoundingClientRect();if(x===a||!b.width)return;var dx=b.left+b.width/2-r.left-r.width/2,dy=b.top+b.height/2-r.top-r.height/2,f=dx*d[0]+dy*d[1];if(f<5)return;var s=f+3*Math.abs(dx*d[1]+dy*d[0]);if(s<sc){sc=s;best=x}});
  if(best){best.focus();best.scrollIntoView({block:'nearest',inline:'nearest'})}});
 var FL=window.App&&location.href.indexOf('android_asset')<0?'file:///android_asset/flags/':'flags/';
@@ -104,4 +107,4 @@ $('player').addEventListener('touchmove',function(e){if(e.target.tagName!=='INPU
  if(G.r){setVol(x);hud('vol',x,300)}else{bri=x;v.style.filter='brightness('+(.3+x*.007)+')';hud('sun',x,100)}},{passive:false});
 $('player').addEventListener('touchend',function(){if(G&&G.on&&G.r)setVol(vol,true);G=null});
 init(window.DATA||{ch:[],co:[]});render();
-if(window.buildData)Promise.all(['channels','streams','logos','countries','blocklist'].map(function(n){return fetch('https://iptv-org.github.io/api/'+n+'.json').then(function(r){return r.json()})})).then(function(d){var D=buildData(d);if(D.ch.length>1000){init(D);if($('player').hidden&&$('sheet').hidden&&!page&&!$('q').value)render()}}).catch(function(){});
+if(window.buildData)Promise.all(['channels','streams','logos','countries','blocklist'].map(function(n){return fetch('https://iptv-org.github.io/api/'+n+'.json').then(function(r){return r.json()})})).then(function(d){var D=buildData(d);if(D.ch.length>1000){init(D);if(view!=='anime'&&$('player').hidden&&$('sheet').hidden&&!page&&!$('q').value)render()}}).catch(function(){});
