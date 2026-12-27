@@ -110,9 +110,9 @@ function addLink(c){var sh=$('sheet'),b=el('div'),u=el('input'),m=el('p',''),k=c
 function source(s,stage){stop();stage.innerHTML='';var type=s.type||(/\.m3u8(\?|$)/i.test(s.url)?'m3u8':/\.(mp4|webm|mkv)(\?|$)/i.test(s.url)?'mp4':'embed');
  if(type==='embed'){if((window.App&&!window.KEY)||(window.Up&&!Up.embed)){stage.appendChild(el('p','','هذا السيرفر يحتاج تحديث التطبيق من صفحة الإصدارات (Releases).'));return}
   mark();if(window.Up){stage.appendChild(btn(ic('play'),'افتح المشغل',function(){Up.embed(s.url)}));return}
-  var f=el('iframe');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation allow-forms');f.allow='autoplay; fullscreen; encrypted-media';f.allowFullscreen=true;f.src=s.url;stage.appendChild(f);return}
+  var f=el('iframe');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');f.allow='autoplay; fullscreen; encrypted-media';f.allowFullscreen=true;f.src=s.url;stage.appendChild(f);return}
  var c=current,v=vid=el('video');v.controls=true;v.poster=$('v').poster;v.autoplay=true;v.setAttribute('playsinline','');stage.appendChild(v);
- var shown=false,err=function(){if(shown||vid!==v)return;shown=true;var m=el('p','aerr','هذا السيرفر ما يشتغل. جرب غيره.');stage.appendChild(m);var id=(/pixeldrain\.com\/api\/file\/([\w-]+)/.exec(s.url)||[])[1];if(!id)return;m.textContent='جاري فتح صفحة Pixeldrain…';json(s.url+'/info').then(function(){if(vid===v)source({url:'https://pixeldrain.com/u/'+id,type:'embed'},stage)}).catch(function(e){m.textContent=e.status===404?'الملف غير موجود على Pixeldrain.':'تعذر الوصول إلى Pixeldrain.'})},started=false;
+ var shown=false,err=function(){if(shown||vid!==v)return;shown=true;var m=el('p','aerr','هذا السيرفر ما يشتغل. جرب غيره.');stage.appendChild(m)},started=false;
  v.onerror=err;v.onplaying=function(){if(!started){started=true;mark()}};
  v.onloadedmetadata=function(){var p=seen[c.x.id]&&seen[c.x.id].pos[c.n];if(p&&p<v.duration-30)v.currentTime=p};
  v.ontimeupdate=function(){var s=seen[c.x.id];if(started&&s&&v.currentTime>10&&Math.abs(v.currentTime-(s.pos[c.n]||0))>5){s.pos[c.n]=v.currentTime;save('aw',seen)}};
