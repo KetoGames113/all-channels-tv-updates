@@ -1,0 +1,10 @@
+var LG=[['ksa.1','الدوري السعودي','ثمانية',/thmanyah|ثماني/i],['eng.1','الدوري الإنجليزي','beIN Sports',/\bbein\s*sports?/i],['esp.1','الدوري الإسباني','beIN Sports',/\bbein\s*sports?/i],['uefa.champions','دوري أبطال أوروبا','beIN Sports',/\bbein\s*sports?/i],['ita.1','الدوري الإيطالي','STARZPLAY',/starzplay/i],['fra.1','الدوري الفرنسي','beIN Sports',/\bbein\s*sports?/i]];
+window.matches_=function(V){var wait=el('p','','جاري جلب المباريات…');V.appendChild(wait);
+function ymd(d){return new Date(Date.now()+d*864e5).toISOString().slice(0,10).replace(/-/g,'')}
+Promise.all(LG.map(function(l){return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+l[0]+'/scoreboard?dates='+ymd(0)+'-'+ymd(7)).then(function(r){return r.json()}).then(function(j){return(j.events||[]).map(function(e){return{e:e,l:l}})}).catch(function(){return null})})).then(function(a){if(view!=='matches'||!wait.parentNode)return;
+var m=[].concat.apply([],a.filter(Boolean)).sort(function(x,y){return new Date(x.e.date)-new Date(y.e.date)});
+wait.textContent=m.length?'الأوقات بتوقيت جهازك. الناقل حسب حقوق البطولة في الشرق الأوسط، وممكن يختلف رقم القناة.':a.every(function(x){return!x})?'تعذر جلب المباريات. تأكد من الإنترنت.':'ما فيه مباريات خلال 7 أيام.';
+if(!m.length)V.appendChild(art('no-matches'));m.forEach(function(x){var c=x.e.competitions[0].competitors,st=x.e.status.type.state,row=el('div','row wide'),info=el('b'),t=el('div','',c[0].team.displayName+(st==='pre'?' × ':' '+c[0].score+' - '+c[1].score+' ')+c[1].team.displayName);t.dir='auto';info.appendChild(t);
+info.appendChild(el('small','',x.l[1]+'، '+(st==='in'?'مباشر الآن':new Date(x.e.date).toLocaleString('ar',{weekday:'long',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'، على '+x.l[2]));row.innerHTML=ic(st==='in'?'live-match':'stadium');row.appendChild(info);
+var ch=every().filter(function(k){return x.l[3].test(k.name)});
+if(ch.length&&st!=='post')row.appendChild(btn(ic('play'),'شاهد',function(){sheet('اختر القناة',ch.map(function(k,i){return[i,k.name]}),-1,function(i){open_(ch[i])})}));V.appendChild(row)})})};
