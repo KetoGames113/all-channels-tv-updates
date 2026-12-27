@@ -22,7 +22,21 @@ function jikan(p){if(mem[p])return Promise.resolve(mem[p]);
  var run=queue.then(function(){return Date.now()<down?Promise.reject(new Error('down')):json(J+p)});
  queue=run.catch(function(){}).then(function(){return wait(400)});
  return run.catch(function(e){if(e.status!==404)down=Date.now()+3e5;return anilist(p)}).then(keep)}
-function arabic(){return ar?Promise.resolve(ar):json(ANIME_JSON+'?t='+Date.now()).then(function(x){return ar=x.anime||{}}).catch(function(){return{}})}
+/* المكتبات: المدمجة + مكتبات المستخدم، وتندمج حسب رقم MAL */
+function getLib(u){return json(u+(u.indexOf('?')<0?'?':'&')+'t='+Date.now()).then(function(x){if(!x||!x.anime||typeof x.anime!=='object')throw new Error('format');return x.anime})}
+/* مكتبات المستخدم: روابط فيديو مباشرة فقط (بدون صفحات مضمنة) */
+function direct(e){return e&&/^https?:\/\//.test(e.url)&&(e.type==='m3u8'||e.type==='mp4'||(!e.type&&/\.(m3u8|mp4|webm)(\?|$)/i.test(e.url)))}
+function merge(to,lib,own){Object.keys(lib).forEach(function(id){var a=lib[id];if(!/^\d+$/.test(id)||!a)return;var t=to[id]||(to[id]={title:'',poster:'',episodes:{}});t.title=t.title||a.title||'';t.poster=t.poster||a.poster||'';
+ Object.keys(a.episodes||{}).forEach(function(n){if(!/^[1-9]\d*$/.test(n)||!Array.isArray(a.episodes[n]))return;var have=t.episodes[n]||[];a.episodes[n].forEach(function(e){if((own?direct(e):e&&e.url)&&!have.some(function(h){return h.url===e.url}))have.push(e)});if(have.length)t.episodes[n]=have})});return to}
+function arabic(){if(ar)return Promise.resolve(ar);var urls=[ANIME_JSON].concat(load('alib',[]));
+ return Promise.all(urls.map(function(u){return getLib(u).catch(function(){return null})})).then(function(a){var all={};a.forEach(function(lib,i){if(lib)merge(all,lib,i>0)});if(a.every(Boolean))ar=all;return all})}
+function libraries(){var sh=$('sheet'),b=el('div'),u=el('input'),m=el('p','');sh.innerHTML='';sh.hidden=false;sh.onclick=null;u.placeholder='رابط المكتبة (JSON) https://';u.dir='ltr';
+ function done(a){if(!save('alib',a)){m.textContent='تعذر الحفظ.';return}ar=null;sh.hidden=true;S.tab='ar';S.q='';render()}
+ b.appendChild(el('b','','المكتبات'));b.appendChild(u);
+ b.appendChild(btn(ic('plus'),'إضافة',function(){var x=u.value.trim(),a=load('alib',[]);if(!/^https?:\/\//.test(x)){m.textContent='اكتب رابط يبدأ بـ http';return}if(a.indexOf(x)>-1){m.textContent='المكتبة مضافة من قبل.';return}m.textContent='جاري الفحص…';
+  getLib(x).then(function(lib){if(sh.hidden||!b.parentNode)return;if(!Object.keys(merge({},lib,true)).length){m.textContent='ما فيه أنمي بروابط فيديو مباشرة في هذي المكتبة.';return}done(load('alib',[]).concat(x))}).catch(function(){m.textContent='ما قدرت أقرأ المكتبة. تأكد من الرابط وصيغة الملف وإعداد CORS.'})}));
+ load('alib',[]).forEach(function(x){var d=btn(ic('trash'),x,function(){done(load('alib',[]).filter(function(y){return y!==x}))});d.dir='ltr';d.style.wordBreak='break-all';b.appendChild(d)});
+ b.appendChild(btn('','إلغاء',function(){sh.hidden=true}));b.appendChild(m);sh.appendChild(b);u.focus()}
 function info(a){var i=a.images&&a.images.jpg;return{id:a.mal_id,t:a.title,e:a.title_english||'',p:i?i.large_image_url||i.image_url:'',sc:a.score}}
 function poster(x){var l=el('div','logo'),i=el('img');l.innerHTML=ic('spark');if(x.p){i.onload=function(){l.innerHTML='';l.className='logo has';l.appendChild(i)};i.src=x.p}return l}
 function acard(x){var b=btn('',null,function(){open(x)},'card an');b.appendChild(poster(x));var n=el('span','',x.t);n.dir='auto';b.appendChild(n);var s=seen[x.id];b.appendChild(el('small','',s?'آخر حلقة: '+s.last:x.sc?'التقييم '+x.sc:''));return b}
@@ -35,13 +49,13 @@ window.anime_=function(V){if(S.open)return detail(V,S.open);
  i.placeholder='ابحث عن أنمي (بالإنجليزي أفضل)';i.value=S.q;i.dir='auto';
  i.oninput=function(){clearTimeout(timer);timer=setTimeout(function(){S.q=i.value.trim();S.page=1;draw()},500)};
  [['pop','الأشهر'],['air','يعرض الآن'],['top','الأعلى تقييماً'],['ar','مترجم عربي'],['fav','المفضلة']].forEach(function(t){chips.appendChild(btn('',t[1],function(){S.tab=t[0];S.q=i.value='';S.page=1;[].forEach.call(chips.children,function(c){c.classList.remove('on')});this.classList.add('on');draw()},S.tab===t[0]?'on':''))});
- var TY={'':'كل الأنواع',tv:'مسلسلات',movie:'أفلام',ova:'OVA'},tb=btn('',TY[S.type],function(){var k=Object.keys(TY);S.type=k[(k.indexOf(S.type)+1)%k.length];tb.lastChild.textContent=TY[S.type];S.page=1;draw()});chips.appendChild(tb);chips.appendChild(btn(ic('plus'),'إضافة حلقة',addEpisode));
+ var TY={'':'كل الأنواع',tv:'مسلسلات',movie:'أفلام',ova:'OVA'},tb=btn('',TY[S.type],function(){var k=Object.keys(TY);S.type=k[(k.indexOf(S.type)+1)%k.length];tb.lastChild.textContent=TY[S.type];S.page=1;draw()});chips.appendChild(tb);chips.appendChild(btn(ic('plus'),'إضافة حلقة',addEpisode));chips.appendChild(btn(ic('link'),'المكتبات',libraries));
  V.appendChild(i);V.appendChild(chips);V.appendChild(grid);
  function add(a){a.forEach(function(x){grid.appendChild(acard(x))})}
  function draw(){var n=++seq;grid.innerHTML='';var last=Object.keys(seen).map(function(k){return seen[k]}).sort(function(a,b){return b.at-a.at}).slice(0,4);
   if(!S.q&&S.tab==='pop'&&last.length){var r=el('div','row wide');r.appendChild(el('b','','تابع المشاهدة'));last.forEach(function(s){r.appendChild(btn(ic('play'),s.x.t+' ('+s.last+')',function(){open(s.x)}))});grid.appendChild(r)}
   if(!S.q&&S.tab==='fav'){var f=Object.keys(fav).map(function(k){return fav[k]});if(!f.length)grid.appendChild(el('p','wide','المفضلة فاضية. أضف من صفحة الأنمي.'));return add(f)}
-  if(!S.q&&S.tab==='ar')return arabic().then(function(m){if(!alive(n))return;var k=Object.keys(m);if(!k.length)grid.appendChild(el('p','wide','ما فيه حلقات عربية مضافة للآن (arabic_anime.json).'));add(k.map(function(id){return{id:+id,t:m[id].title||'MAL '+id,p:m[id].poster||''}}))});
+  if(!S.q&&S.tab==='ar')return arabic().then(function(m){if(!alive(n))return;var k=Object.keys(m);if(!k.length)grid.appendChild(el('p','wide','ما فيه حلقات عربية مضافة للآن. أضف مكتبة من زر المكتبات.'));add(k.map(function(id){return{id:+id,t:m[id].title||'MAL '+id,p:m[id].poster||''}}))});
   page(n,S.page)}
  function page(n,p){var msg=el('p','wide','جاري التحميل…');grid.appendChild(msg);
   var path=S.q?'/anime?sfw=true&limit=24&q='+encodeURIComponent(S.q):'/top/anime?sfw=true&limit=24'+(S.tab==='air'?'&filter=airing':S.tab==='pop'?'&filter=bypopularity':'');
