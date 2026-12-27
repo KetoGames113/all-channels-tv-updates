@@ -3,8 +3,25 @@ var J='https://api.jikan.moe/v4',mem={},queue=Promise.resolve(),ar=null,seq=0,hl
 var S={tab:'pop',q:'',type:'',page:1,open:null,from:0};
 var seen=load('aw',{}),fav=load('afav',{});
 function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
-function json(u){return fetch(u).then(function(r){if(!r.ok){var e=new Error(r.status);e.status=r.status;throw e}return r.json()})}
-function jikan(p){if(mem[p])return Promise.resolve(mem[p]);var run=queue.then(function(){return json(J+p).catch(function(e){if(e.status!==429)throw e;return wait(1500).then(function(){return json(J+p)})})}).then(function(x){return mem[p]=x});queue=run.catch(function(){}).then(function(){return wait(400)});return run}
+function json(u,o){var c=window.AbortController?new AbortController():null,t;o=o||{};if(c)o.signal=c.signal;
+ return Promise.race([fetch(u,o).then(function(r){if(!r.ok){var e=new Error(r.status);e.status=r.status;throw e}return r.json()}),new Promise(function(_,no){t=setTimeout(function(){if(c)c.abort();no(new Error('timeout'))},7000)})]).then(function(x){clearTimeout(t);return x},function(e){clearTimeout(t);throw e})}
+/* AniList: مصدر احتياطي إذا Jikan ما رد */
+var down=0,F='idMal title{romaji english} coverImage{large} averageScore description(asHtml:false) episodes status nextAiringEpisode{episode}';
+function conv(m){return{mal_id:m.idMal,title:m.title.romaji,title_english:m.title.english,images:{jpg:{image_url:m.coverImage.large}},score:m.averageScore?m.averageScore/10:null,synopsis:(m.description||'').replace(/<[^>]*>/g,''),episodes:m.episodes||(m.nextAiringEpisode?m.nextAiringEpisode.episode-1:null),status:m.status==='NOT_YET_RELEASED'?'Not yet aired':m.status}}
+function anilist(p){var u=new URL(J+p),id=(/\/anime\/(\d+)$/.exec(u.pathname)||[])[1],g=u.searchParams,q,v={};
+ if(/episodes$/.test(u.pathname))return Promise.reject(new Error('n/a'));
+ if(id){q='query($id:Int){Media(idMal:$id,type:ANIME){'+F+'}}';v.id=+id}
+ else{var sort=g.get('q')?'SEARCH_MATCH':g.get('filter')==='airing'?'TRENDING_DESC':g.get('filter')==='bypopularity'?'POPULARITY_DESC':'SCORE_DESC',ty={tv:'TV',movie:'MOVIE',ova:'OVA'}[g.get('type')];
+  v.page=+g.get('page')||1;var args='type:ANIME,isAdult:false,sort:'+sort;
+  if(g.get('q')){v.s=g.get('q');args+=',search:$s'}if(ty)args+=',format:'+ty;if(g.get('filter')==='airing')args+=',status:RELEASING';
+  q='query($page:Int'+(v.s?',$s:String':'')+'){Page(page:$page,perPage:24){pageInfo{hasNextPage}media('+args+'){'+F+'}}}'}
+ return json('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){if(id)return{data:conv(r.data.Media)};var P=r.data.Page;return{data:P.media.filter(function(m){return m.idMal}).map(conv),pagination:{has_next_page:P.pageInfo.hasNextPage}}})}
+function jikan(p){if(mem[p])return Promise.resolve(mem[p]);
+ var keep=function(x){return mem[p]=x};
+ if(Date.now()<down)return anilist(p).then(keep);
+ var run=queue.then(function(){return Date.now()<down?Promise.reject(new Error('down')):json(J+p)});
+ queue=run.catch(function(){}).then(function(){return wait(400)});
+ return run.catch(function(e){if(e.status!==404)down=Date.now()+3e5;return anilist(p)}).then(keep)}
 function arabic(){return ar?Promise.resolve(ar):json(ANIME_JSON+'?t='+Date.now()).then(function(x){return ar=x.anime||{}}).catch(function(){return{}})}
 function info(a){var i=a.images&&a.images.jpg;return{id:a.mal_id,t:a.title,e:a.title_english||'',p:i?i.large_image_url||i.image_url:'',sc:a.score}}
 function poster(x){var l=el('div','logo'),i=el('img');l.innerHTML=ic('spark');if(x.p){i.onload=function(){l.innerHTML='';l.className='logo has';l.appendChild(i)};i.src=x.p}return l}
