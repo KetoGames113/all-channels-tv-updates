@@ -35,7 +35,7 @@ window.anime_=function(V){if(S.open)return detail(V,S.open);
  i.placeholder='ابحث عن أنمي (بالإنجليزي أفضل)';i.value=S.q;i.dir='auto';
  i.oninput=function(){clearTimeout(timer);timer=setTimeout(function(){S.q=i.value.trim();S.page=1;draw()},500)};
  [['pop','الأشهر'],['air','يعرض الآن'],['top','الأعلى تقييماً'],['ar','مترجم عربي'],['fav','المفضلة']].forEach(function(t){chips.appendChild(btn('',t[1],function(){S.tab=t[0];S.q=i.value='';S.page=1;[].forEach.call(chips.children,function(c){c.classList.remove('on')});this.classList.add('on');draw()},S.tab===t[0]?'on':''))});
- var TY={'':'كل الأنواع',tv:'مسلسلات',movie:'أفلام',ova:'OVA'},tb=btn('',TY[S.type],function(){var k=Object.keys(TY);S.type=k[(k.indexOf(S.type)+1)%k.length];tb.lastChild.textContent=TY[S.type];S.page=1;draw()});chips.appendChild(tb);
+ var TY={'':'كل الأنواع',tv:'مسلسلات',movie:'أفلام',ova:'OVA'},tb=btn('',TY[S.type],function(){var k=Object.keys(TY);S.type=k[(k.indexOf(S.type)+1)%k.length];tb.lastChild.textContent=TY[S.type];S.page=1;draw()});chips.appendChild(tb);chips.appendChild(btn(ic('plus'),'إضافة حلقة',addEpisode));
  V.appendChild(i);V.appendChild(chips);V.appendChild(grid);
  function add(a){a.forEach(function(x){grid.appendChild(acard(x))})}
  function draw(){var n=++seq;grid.innerHTML='';var last=Object.keys(seen).map(function(k){return seen[k]}).sort(function(a,b){return b.at-a.at}).slice(0,4);
@@ -58,7 +58,7 @@ function detail(V,x){var n=++seq,head=el('div','row wide ahead'),txt=el('div','a
  [back,fb,h,story].forEach(function(e){txt.appendChild(e)});head.appendChild(poster(x));head.appendChild(txt);
  [head,ranges,eps].forEach(function(e){V.appendChild(e)});back.focus();
  Promise.all([jikan('/anime/'+x.id).catch(function(){return null}),arabic()]).then(function(r){if(!alive(n))return;
-  var a=r[0]&&r[0].data,m=r[1][x.id],extra=m?Math.max.apply(null,[0].concat(Object.keys(m.episodes||{}).map(Number))):0;
+  var a=r[0]&&r[0].data,m=r[1][x.id],extra=Math.max.apply(null,[0].concat(Object.keys((m&&m.episodes)||{}).map(Number),Object.keys(load('alink',{})).filter(function(k){return k.split(':')[0]==x.id}).map(function(k){return+k.split(':')[1]})));
   if(a){var y=info(a);x.e=y.e;x.sc=y.sc;if(!x.p){x.p=y.p;head.replaceChild(poster(x),head.firstChild)}if(/^MAL /.test(x.t))h.textContent=x.t=y.t}
   story.textContent=a?(a.score?'التقييم '+a.score+'. ':'')+(a.synopsis||'ما فيه قصة.'):'تعذر جلب التفاصيل.';
   (a?count(a):Promise.resolve(0)).catch(function(){return 0}).then(function(c){if(!alive(n))return;var total=Math.max(c,extra);
@@ -74,6 +74,22 @@ var ids={};
 function findId(x){if(ids[x.id])return Promise.resolve(ids[x.id]);var names=[x.t,x.e].filter(Boolean).map(function(s){return norm(s).replace(/[^a-z0-9\u0621-\u064a]/g,'')});
  return cz('/'+encodeURIComponent(x.t)).then(function(r){var hit=(r.results||[]).filter(function(a){return names.indexOf(norm(String(a.title)).replace(/[^a-z0-9\u0621-\u064a]/g,''))>-1})[0];if(!hit)throw 0;return ids[x.id]=hit.id})}
 function consumet(x,n){if(!ANIME_API)return Promise.resolve([]);return findId(x).then(function(id){return cz('/info?id='+encodeURIComponent(id))}).then(function(i){var e=(i.episodes||[]).filter(function(e){return+e.number===n})[0];if(!e)return[];return cz('/watch?episodeId='+encodeURIComponent(e.id)).then(function(w){return(w.sources||[]).map(function(s){return{name:'Consumet',url:s.url,quality:s.quality||'',type:s.isM3U8?'m3u8':'mp4',subs:w.subtitles}})})}).catch(function(){return[]})}
+
+/* إضافة حلقة من رابط: يقرأ اسم الملف ويخمن الأنمي والحلقة */
+function parseName(n){n=n.replace(/\.(mp4|mkv|webm|m3u8)$/i,'').replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/[._]+/g,' ').replace(/\b(\d{3,4}p|[xh] ?26[45]|hevc|10bit|web-?dl|bluray|fhd|hd)\b/ig,' ').trim();
+ var m=/(?:\bS\d+ ?E|\bEpisode ?|\bEP? ?|الحلقة ?| - ?)(\d{1,4})(?!\d)/i.exec(n)||/(\d{1,4})(?!.*\d)/.exec(n);
+ return{title:(m?n.slice(0,m.index):n).replace(/[-\s]+$/,'').trim(),ep:m?+m[1]:1}}
+function addEpisode(){var sh=$('sheet'),b=el('div'),u=el('input'),t=el('input'),ep=el('input'),msg=el('p',''),res=el('div'),url='';sh.innerHTML='';sh.hidden=false;sh.onclick=null;res.style.display='contents';
+ u.placeholder='رابط الحلقة https://';u.dir='ltr';t.placeholder='اسم الأنمي';t.dir='auto';ep.placeholder='رقم الحلقة';ep.type='number';
+ function find(){res.innerHTML='';if(!t.value.trim()){msg.textContent='اكتب اسم الأنمي ثم اضغط بحث.';return}msg.textContent='جاري البحث…';
+  jikan('/anime?sfw=true&limit=5&q='+encodeURIComponent(t.value.trim())).then(function(r){msg.textContent=r.data.length?'اختر الأنمي للحفظ:':'ما فيه نتائج. عدّل الاسم.';res.innerHTML='';r.data.map(info).forEach(function(x){res.appendChild(btn('',x.t,function(){keep(x)}))})}).catch(function(){msg.textContent='تعذر البحث.'})}
+ function keep(x){var n=parseInt(ep.value,10);if(!(n>0)){msg.textContent='اكتب رقم الحلقة.';return}
+  var all=load('alink',{}),k=x.id+':'+n;all[k]=[url].concat((all[k]||[]).filter(function(y){return y!==url}));if(!save('alink',all)){msg.textContent='تعذر الحفظ.';return}
+  fav[x.id]=x;save('afav',fav);sh.hidden=true;open(x)}
+ function read(){url=u.value.trim();if(!/^https?:\/\//.test(url)){msg.textContent='اكتب رابط يبدأ بـ http';return}
+  var id=(/pixeldrain\.com\/(?:u|api\/file)\/([\w-]+)/.exec(url)||[])[1];if(id)url='https://pixeldrain.com/api/file/'+id;msg.textContent='جاري قراءة الملف…';
+  (id?json(url+'/info').then(function(i){return i.name}):Promise.resolve().then(function(){return decodeURIComponent(url.split('?')[0].split('/').pop())})).then(function(name){var p=parseName(name);t.value=p.title;ep.value=p.ep;find();if(/\.mkv$/i.test(name))res.parentNode.insertBefore(el('p','','تنبيه: ملف MKV وممكن ما يشتغل.'),res)}).catch(function(){msg.textContent='ما قدرت أقرأ اسم الملف. اكتب الاسم ورقم الحلقة ثم اضغط بحث.'})}
+ [el('b','','إضافة حلقة'),u,btn(ic('link'),'اقرأ الرابط',read),t,ep,btn(ic('search'),'بحث',function(){if(!url)url=u.value.trim();if(/^https?:\/\//.test(url))find();else msg.textContent='الصق الرابط أولاً.'}),msg,res,btn('','إلغاء',function(){sh.hidden=true})].forEach(function(x){b.appendChild(x)});sh.appendChild(b);u.focus()}
 
 /* المشغل */
 function stop(){if(hl){hl.destroy();hl=null}if(vid){vid.ontimeupdate=vid.onerror=vid.onplaying=null;vid.pause();vid.removeAttribute('src');vid.load();vid=null}}
