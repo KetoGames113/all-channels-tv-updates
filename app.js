@@ -42,6 +42,7 @@ function render(){var V=$('view'),name;$('nav').innerHTML='';NAV.forEach(functio
  list=src.filter(function(c){return!(set.hideBad&&state(c.id)===0)&&(view!=='fav'||favs[c.id])&&(view!=='home'||!cat||c.cats.indexOf(cat)>-1)&&(!country||c.c===country)&&(!q||qc[c.c]||c.n.indexOf(q)>-1||(k.length>2&&c.k.indexOf(k)>-1))});
  if(view==='mine'){var add=btn(ic('plus'),'إضافة رابط أو قائمة M3U',addUrl,'row wide');V.appendChild(add)}
  if(view==='home'&&!q&&!cat&&!country&&!page&&recent.length){var r=el('div','row wide');r.appendChild(el('b','','تابع المشاهدة'));src.filter(function(c){return recent.indexOf(c.id)>-1}).slice(0,4).forEach(function(c){r.appendChild(btn(ic('play'),c.name,function(){open_(c)}))});V.appendChild(r)}
+ $('h').appendChild(el('small','count',list.length.toLocaleString('en')+' قناة'));
  var pages=Math.max(1,Math.ceil(list.length/set.per));page=Math.min(page,pages-1);list.slice(page*set.per,(page+1)*set.per).forEach(function(c){V.appendChild(card(c))});queue=list.slice(page*set.per,(page+1)*set.per).filter(function(c){return state(c.id)<0});pump();
  if(!list.length)V.appendChild(art(view==='mine'?'empty-channels':view==='fav'?'empty-favorites':'no-results'));
  if(!list.length)V.appendChild(el('p','',view==='mine'?'ما أضفت روابط للآن.':view==='fav'?'المفضلة فاضية. اضغط النجمة داخل المشغل.':'ما فيه نتائج. جرب اسم ثاني.'));
