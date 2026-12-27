@@ -89,13 +89,12 @@ function buildUI(){ui.innerHTML='';ui.className='';locked=false;var top=el('div'
  bot.appendChild(btn(ic('speed'),'السرعة',function(){pick('السرعة',[.75,1,1.25,1.5,2].map(function(x){return[x,x+'x']}),v.playbackRate,function(x){v.playbackRate=x})}));
  bot.appendChild(btn(ic('server'),'السيرفر',function(){pick('السيرفر',cur.s.map(function(s,i){return[i,'سيرفر '+(i+1)+(s[1]?' ('+s[1]+'p)':'')]}),si,play)}));
  bot.appendChild(btn(ic('quality'),'الجودة',function(){if(hls)pick('الجودة',[[-1,'تلقائي']].concat(hls.levels.map(function(l,i){return[i,l.height?l.height+'p':Math.round(l.bitrate/1000)+'k']})),hls.currentLevel,function(x){hls.currentLevel=x})}));
- bot.appendChild(btn(ic('subtitles'),'الترجمة',function(){var l=[[-1,'بدون'],[-2,'عربي (ترجمة تلقائية)']].concat(hls?hls.subtitleTracks.map(function(t,i){return[i,t.name||t.lang]}):[]);
-  pick('الترجمة',l,set.artr?-2:hls?hls.subtitleTrack:-1,function(x){set.artr=x===-2?1:0;save('set',set);stopTr();if(x===-2){startTr(true);return}[].forEach.call(v.textTracks,function(t){t.mode='disabled'});if(hls){hls.subtitleDisplay=true;hls.subtitleTrack=x}})}));
+ bot.appendChild(btn(ic('subtitles'),'الترجمة',subMenu));
  [top,mid,bot].forEach(function(x){ui.appendChild(x)})}
-function open_(c){cur=c;recent=[c.id].concat(recent.filter(function(x){return x!==c.id})).slice(0,4);save('recent',recent);$('player').hidden=false;document.body.style.overflow='hidden';buildUI();fit=set.fit;v.style.objectFit=['contain','cover','fill'][fit];ui.style.setProperty('--b',set.btn+'px');v.defaultPlaybackRate=v.playbackRate=set.speed;play(0);playBtn.focus();poke()}
+function open_(c){tp=-1;cur=c;recent=[c.id].concat(recent.filter(function(x){return x!==c.id})).slice(0,4);save('recent',recent);$('player').hidden=false;document.body.style.overflow='hidden';buildUI();fit=set.fit;v.style.objectFit=['contain','cover','fill'][fit];ui.style.setProperty('--b',set.btn+'px');v.defaultPlaybackRate=v.playbackRate=set.speed;play(0);playBtn.focus();poke()}
 function stop(){stopTr();clearTimeout(timer);if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load()}
 function play(i){stop();si=i;var u=cur.s[i][0];title.textContent=cur.name+(cur.s.length>1?' ('+(i+1)+'/'+cur.s.length+')':'');timer=setTimeout(fail,15000);spin('جاري الاتصال'+(cur.s.length>1?'، سيرفر '+(i+1):''));
- if(window.Hls&&Hls.isSupported()&&!/\.(mp4|mkv|mp3|ts)(\?|$)/i.test(u)){hls=new Hls({maxBufferLength:20,backBufferLength:60,startFragPrefetch:true});recover(hls);hls.loadSource(u);hls.attachMedia(v)}else v.src=u;if(set.artr)startTr()}
+ if(window.Hls&&Hls.isSupported()&&!/\.(mp4|mkv|mp3|ts)(\?|$)/i.test(u)){hls=new Hls({maxBufferLength:20,backBufferLength:60,startFragPrefetch:true});recover(hls);hls.loadSource(u);hls.attachMedia(v)}else v.src=u;startTr()}
 /* محاولة استعادة البث قبل الانتقال لسيرفر ثاني */
 function recover(h){var net=0,media=0;h.on(Hls.Events.FRAG_BUFFERED,function(){net=media=0});
  h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal||h!==hls)return;
@@ -133,15 +132,24 @@ function translate(q,lang){var key=load('gkey',''),k=lang+'|'+q;if(trCache[k])re
  var from=/^[a-z]{2}(-|$)/i.test(lang)?lang.slice(0,2).toLowerCase():'';
  var u=key?'https://translation.googleapis.com/language/translate/v2?format=text&target=ar&key='+encodeURIComponent(key)+(from?'&source='+from:'')+'&q='+encodeURIComponent(q):'https://api.mymemory.translated.net/get?langpair='+(from||'autodetect')+'%7Car&q='+encodeURIComponent(q.slice(0,450));
  return fetch(u).then(function(r){return r.json()}).then(function(j){var t=key?j.data.translations[0].translatedText:+j.responseStatus===200&&!j.quotaFinished&&j.responseData.translatedText;if(!t)throw 0;return trCache[k]=t})}
-function stopTr(){clearInterval(trT);trT=null;trLast='';subBox('')}
-function startTr(tell){stopTr();var chosen=false,waited=0;
- trT=setInterval(function(){if(!chosen&&hls&&hls.subtitleTracks.length){chosen=true;var l=hls.subtitleTracks,find=function(re){for(var i=0;i<l.length;i++)if(re.test((l[i].lang||'')+' '+(l[i].name||'')))return i;return-1},ar=find(/^ar|arab|عرب/i);
-   if(ar>-1){hls.subtitleDisplay=true;hls.subtitleTrack=ar;clearInterval(trT);return}hls.subtitleDisplay=false;hls.subtitleTrack=Math.max(0,find(/^en|english/i))}
-  var text='',lang='',has=false;[].forEach.call(v.textTracks,function(t){if(t.kind!=='subtitles'&&t.kind!=='captions')return;has=true;if(t.mode!=='hidden')t.mode='hidden';if(!text&&t.activeCues&&t.activeCues.length){lang=t.language||'';text=[].map.call(t.activeCues,function(c){return c.text}).join(' ').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim()}});
-  if(!has&&tell&&!v.paused&&(waited+=1)===20)subBox('هذي القناة ما فيها ترجمة نصية نترجم منها');
-  else if(has&&waited>=20){waited=0;subBox('')}
-  if(!has||text===trLast)return;trLast=text;if(!text)return subBox('');
-  translate(text,lang).then(function(ar){if(trT&&trLast===text)subBox(ar)}).catch(function(){if(!trT||trLast!==text)return;subBox(text);if(Date.now()-trFail>6e4){trFail=Date.now();hudMsg('تعذرت الترجمة (ممكن خلص الحد اليومي)')}})},300)}
+/* نرسم الترجمة بأنفسنا (أصلية أو عربية) حتى ما يضيعها وضع المسارات أو رسم الويب فيو */
+var tp=-1;
+function stopTr(){clearInterval(trT);trT=null;trLast=null;subBox('')}
+function startTr(tell){stopTr();var waited=0;
+ trT=setInterval(function(){
+  if(set.nosub&&!set.artr)return subBox('');
+  var l=hls?hls.subtitleTracks:[],find=function(re){for(var i=0;i<l.length;i++)if(re.test((l[i].lang||'')+' '+(l[i].name||'')))return i;return-1},isAr=false;
+  if(l.length){var ar=find(/^ar|arab|عرب/i),en=find(/^en|english/i),want=tp>-1&&tp<l.length?tp:set.artr?(ar>-1?ar:Math.max(0,en)):Math.max(0,hls.subtitleTrack);
+   isAr=want===ar;if(hls.subtitleTrack!==want)hls.subtitleTrack=want;hls.subtitleDisplay=false}
+  var text='',lang='',has=l.length>0;
+  [].forEach.call(v.textTracks,function(t){if(t.kind!=='subtitles'&&t.kind!=='captions')return;has=true;if(!l.length&&t.mode!=='hidden')t.mode='hidden';
+   if(!text&&t.mode!=='disabled'&&t.activeCues&&t.activeCues.length){lang=t.language||'';text=[].map.call(t.activeCues,function(c){return c.text}).join('\n').replace(/<[^>]*>/g,'').trim()}});
+  if(!has){if(tell&&!v.paused&&++waited===20)subBox('هذي القناة ما فيها ترجمة نصية');else if(waited>33)subBox('');return}
+  if(text===trLast)return;trLast=text;
+  if(!text||!set.artr||isAr||/^ar/i.test(lang))return subBox(text);
+  translate(text.replace(/\s+/g,' '),lang).then(function(a){if(trT&&trLast===text)subBox(a)}).catch(function(){if(!trT||trLast!==text)return;subBox(text);if(Date.now()-trFail>6e4){trFail=Date.now();hudMsg('تعذرت الترجمة (ممكن خلص الحد اليومي)')}})},300)}
+function subMenu(){var l=[[-1,'بدون'],[-3,'الأصلية كما هي'],[-2,'عربي (ترجمة تلقائية)']].concat(hls?hls.subtitleTracks.map(function(t,i){return[i,t.name||t.lang]}):[]);
+ sheet('الترجمة',l,set.artr?-2:set.nosub?-1:tp>-1?tp:-3,function(x){set.artr=x===-2?1:0;set.nosub=x===-1?1:0;tp=x>-1?x:-1;save('set',set);startTr(true)})}
 function hudMsg(t){var h=$('hud');h.hidden=false;h.textContent=t;clearTimeout(hudT);hudT=setTimeout(function(){h.hidden=true},3000)}
 function askKey(){var s=$('sheet'),box=el('div'),u=el('input');u.placeholder='مفتاح Google Cloud Translation (اختياري)';u.dir='ltr';u.value=load('gkey','');s.innerHTML='';s.hidden=false;s.onclick=null;
  [el('b','','مفتاح الترجمة'),el('p','','بدون مفتاح تُستخدم خدمة MyMemory المجانية وحدها اليومي صغير. المفتاح يُحفظ على هذا الجهاز فقط.'),u,btn('','حفظ',function(){save('gkey',u.value.trim());s.hidden=true}),btn('','إلغاء',function(){s.hidden=true})].forEach(function(x){box.appendChild(x)});s.appendChild(box);u.focus()}
