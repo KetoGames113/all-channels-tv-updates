@@ -27,7 +27,7 @@ function sheet(title,items,sel,cb,search){var s=$('sheet'),box=el('div'),ul=el('
  if(search){var i=el('input');i.placeholder='اكتب اسم الدولة';i.oninput=function(){draw(norm(i.value))};box.appendChild(i)}
  box.appendChild(ul);s.appendChild(box);draw('');s.onclick=function(e){if(e.target===s)close()};(box.querySelector('input,.on')||ul.firstChild||box).focus()}
 function card(c){var b=btn('',null,function(){last=b;open_(c)},'card'),l=el('div','logo');l.innerHTML=ic('channel-placeholder');if(c.logo){var i=el('img');i.onload=function(){l.innerHTML='';l.className='logo has';l.appendChild(i)};i.src=c.logo}b.appendChild(l);b.appendChild(el('span','',c.name));b.setAttribute('data-id',c.id);if(c.c)b.appendChild(flag(c.c));badge(b,state(c.id));return b}
-var NAV=[['home','home','الرئيسية'],['matches','ball','المباريات'],['anime','spark','الأنمي والحلقات'],['fav','star','المفضلة'],['mine','plus','قنواتي'],['settings','gear','الإعدادات']];
+var NAV=[['home','home','الرئيسية'],['matches','ball','المباريات'],['fav','star','المفضلة'],['mine','plus','قنواتي'],['settings','gear','الإعدادات']];
 function go(x){if(window.animeHome)animeHome();view=x;page=0;render()}
 function render(){var V=$('view'),name;$('nav').innerHTML='';NAV.forEach(function(n){if(n[0]==='matches'&&!window.matches_)return;if(n[0]===view)name=n[2];$('nav').appendChild(btn(ic(n[1]),n[2],function(){go(n[0]);document.querySelector('#nav .on').focus()},n[0]===view?'on':''))});
  $('h').textContent=name;V.innerHTML='';$('pager').innerHTML='';var browse=view==='home'||view==='fav'||view==='mine';
