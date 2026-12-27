@@ -75,6 +75,8 @@ function findId(x){if(ids[x.id])return Promise.resolve(ids[x.id]);var names=[x.t
  return cz('/'+encodeURIComponent(x.t)).then(function(r){var hit=(r.results||[]).filter(function(a){return names.indexOf(norm(String(a.title)).replace(/[^a-z0-9\u0621-\u064a]/g,''))>-1})[0];if(!hit)throw 0;return ids[x.id]=hit.id})}
 function consumet(x,n){if(!ANIME_API)return Promise.resolve([]);return findId(x).then(function(id){return cz('/info?id='+encodeURIComponent(id))}).then(function(i){var e=(i.episodes||[]).filter(function(e){return+e.number===n})[0];if(!e)return[];return cz('/watch?episodeId='+encodeURIComponent(e.id)).then(function(w){return(w.sources||[]).map(function(s){return{name:'Consumet',url:s.url,quality:s.quality||'',type:s.isM3U8?'m3u8':'mp4',subs:w.subtitles}})})}).catch(function(){return[]})}
 
+function why(url,m){var id=(/pixeldrain\.com\/api\/file\/([\w-]+)/.exec(url)||[])[1];if(!id)return;
+ json('https://pixeldrain.com/api/file/'+id+'/info').then(function(i){m.textContent=/matroska/i.test(i.mime_type)||/\.mkv$/i.test(i.name)?'الملف بصيغة MKV وغالباً ما يشتغل هنا. استخدم MP4.':i.availability||i.can_download===false?'Pixeldrain مقيّد تشغيل هذا الملف من خارج موقعه.':'الملف موجود لكنه ما اشتغل: غالباً منع من Pixeldrain أو ترميز غير مدعوم.'}).catch(function(e){if(e.status===404)m.textContent='الملف غير موجود على Pixeldrain.'})}
 /* إضافة حلقة من رابط: يقرأ اسم الملف ويخمن الأنمي والحلقة */
 function parseName(n){n=n.replace(/\.(mp4|mkv|webm|m3u8)$/i,'').replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/[._]+/g,' ').replace(/\b(\d{3,4}p|[xh] ?26[45]|hevc|10bit|web-?dl|bluray|fhd|hd)\b/ig,' ').trim();
  var m=/(?:\bS\d+ ?E|\bEpisode ?|\bEP? ?|الحلقة ?| - ?)(\d{1,4})(?!\d)/i.exec(n)||/(\d{1,4})(?!.*\d)/.exec(n);
@@ -111,8 +113,8 @@ function source(s,stage){stop();stage.innerHTML='';var type=s.type||(/\.m3u8(\?|
  if(type==='embed'){if((window.App&&!window.KEY)||(window.Up&&!Up.embed)){stage.appendChild(el('p','','هذا السيرفر يحتاج تحديث التطبيق من صفحة الإصدارات (Releases).'));return}
   mark();if(window.Up){stage.appendChild(btn(ic('play'),'افتح المشغل',function(){Up.embed(s.url)}));return}
   var f=el('iframe');f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');f.allow='autoplay; fullscreen; encrypted-media';f.allowFullscreen=true;f.src=s.url;stage.appendChild(f);return}
- var c=current,v=vid=el('video');v.controls=true;v.autoplay=true;v.setAttribute('playsinline','');stage.appendChild(v);
- var err=function(){stage.appendChild(el('p','aerr','هذا السيرفر ما يشتغل. جرب غيره.'))},started=false;
+ var c=current,v=vid=el('video');v.controls=true;v.poster=$('v').poster;v.autoplay=true;v.setAttribute('playsinline','');stage.appendChild(v);
+ var shown=false,err=function(){if(shown||vid!==v)return;shown=true;var m=el('p','aerr','هذا السيرفر ما يشتغل. جرب غيره.');stage.appendChild(m);why(s.url,m)},started=false;
  v.onerror=err;v.onplaying=function(){if(!started){started=true;mark()}};
  v.onloadedmetadata=function(){var p=seen[c.x.id]&&seen[c.x.id].pos[c.n];if(p&&p<v.duration-30)v.currentTime=p};
  v.ontimeupdate=function(){var s=seen[c.x.id];if(started&&s&&v.currentTime>10&&Math.abs(v.currentTime-(s.pos[c.n]||0))>5){s.pos[c.n]=v.currentTime;save('aw',seen)}};

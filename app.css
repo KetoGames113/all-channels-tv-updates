@@ -38,3 +38,4 @@ input.wide{width:100%}.agrid{display:grid;gap:12px;grid-template-columns:repeat(
 .eps{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.eps .seen{background:#3ddc8433}.eps .last{border-color:#56c2ff}
 #ap{position:fixed;inset:0;z-index:6;background:#000;display:flex;flex-direction:column}.abar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px;background:#090e19}.abar b{flex:1;min-width:40%}
 .stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;text-align:center}.stage video,.stage iframe{width:100%;height:100%;border:0}.stage .aerr,.stage .aq{position:absolute;top:8px}
+.stage .aerr{left:8px;right:8px;background:#121b2df2;border-radius:12px;padding:10px;z-index:1}
