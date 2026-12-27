@@ -129,13 +129,14 @@ function spin(msg,err){var l=$('load');l.hidden=msg===null;if(l.hidden)return;l.
 var trT,trLast,trCache={},trFail=0;
 function subBox(t){var b=$('sub');if(!b){b=el('div');b.id='sub';b.dir='rtl';$('player').appendChild(b)}b.textContent=t;b.hidden=!t}
 function translate(q,lang){var key=load('gkey',''),k=lang+'|'+q;if(trCache[k])return Promise.resolve(trCache[k]);
- var from=/^[a-z]{2}(-|$)/i.test(lang)?lang.slice(0,2).toLowerCase():'';
- var u=key?'https://translation.googleapis.com/language/translate/v2?format=text&target=ar&key='+encodeURIComponent(key)+(from?'&source='+from:'')+'&q='+encodeURIComponent(q):'https://api.mymemory.translated.net/get?langpair='+(from||'autodetect')+'%7Car&q='+encodeURIComponent(q.slice(0,450));
- return fetch(u).then(function(r){return r.json()}).then(function(j){var t=key?j.data.translations[0].translatedText:+j.responseStatus===200&&!j.quotaFinished&&j.responseData.translatedText;if(!t)throw 0;return trCache[k]=t})}
+ var from=/^[a-z]{2}(-|$)/i.test(lang)?lang.slice(0,2).toLowerCase():'',get=function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})};
+ function memory(){return get('https://api.mymemory.translated.net/get?langpair='+(from||'autodetect')+'%7Car&q='+encodeURIComponent(q.slice(0,450))).then(function(j){if(+j.responseStatus!==200||j.quotaFinished)throw 0;return j.responseData.translatedText})}
+ var p=key?get('https://translation.googleapis.com/language/translate/v2?format=text&target=ar&key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q)).then(function(j){return j.data.translations[0].translatedText}):get('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q='+encodeURIComponent(q)).then(function(j){return j[0].map(function(x){return x[0]}).join('')}).catch(memory);
+ return p.then(function(t){if(!t)throw 0;return trCache[k]=t})}
 /* نرسم الترجمة بأنفسنا (أصلية أو عربية) حتى ما يضيعها وضع المسارات أو رسم الويب فيو */
 var tp=-1;
 function stopTr(){clearInterval(trT);trT=null;trLast=null;subBox('')}
-function startTr(tell){stopTr();var waited=0;
+function startTr(tell){stopTr();var waited=0,dry=0;
  trT=setInterval(function(){
   if(set.nosub&&!set.artr)return subBox('');
   var l=hls?hls.subtitleTracks:[],find=function(re){for(var i=0;i<l.length;i++)if(re.test((l[i].lang||'')+' '+(l[i].name||'')))return i;return-1},isAr=false;
@@ -145,6 +146,7 @@ function startTr(tell){stopTr();var waited=0;
   [].forEach.call(v.textTracks,function(t){if(t.kind!=='subtitles'&&t.kind!=='captions')return;has=true;if(!l.length&&t.mode!=='hidden')t.mode='hidden';
    if(!text&&t.mode!=='disabled'&&t.activeCues&&t.activeCues.length){lang=t.language||'';text=[].map.call(t.activeCues,function(c){return c.text}).join('\n').replace(/<[^>]*>/g,'').trim()}});
   if(!has){if(tell&&!v.paused&&++waited===20)subBox('هذي القناة ما فيها ترجمة نصية');else if(waited>33)subBox('');return}
+  if(l.length&&!v.paused){var got=[].some.call(v.textTracks,function(t){return t.mode!=='disabled'&&t.cues&&t.cues.length});dry=got?0:dry+1;if(dry>33&&dry<50){trLast=null;return subBox('ملف الترجمة ما وصل من هذا السيرفر، جرب سيرفر ثاني')}}
   if(text===trLast)return;trLast=text;
   if(!text||!set.artr||isAr||/^ar/i.test(lang))return subBox(text);
   translate(text.replace(/\s+/g,' '),lang).then(function(a){if(trT&&trLast===text)subBox(a)}).catch(function(){if(!trT||trLast!==text)return;subBox(text);if(Date.now()-trFail>6e4){trFail=Date.now();hudMsg('تعذرت الترجمة (ممكن خلص الحد اليومي)')}})},300)}
