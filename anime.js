@@ -84,9 +84,13 @@ function play(){stop();if(!box){box=el('div');box.id='ap';document.body.appendCh
  [-1,1].forEach(function(d){var k=c.n+d;if(k<1||k>c.total)return;top.appendChild(btn('',d<0?'السابقة':'التالية',function(){var b=document.querySelector('[data-ep="'+k+'"]')||c.btn;current={x:c.x,n:k,total:c.total,btn:b};play()}))});
  [top,stage,srv].forEach(function(e){box.appendChild(e)});back.focus();stage.appendChild(el('p','','جاري جلب السيرفرات…'));
  Promise.all([arabic(),consumet(c.x,c.n)]).then(function(r){if(current!==c||box.hidden)return;
-  var m=r[0][c.x.id],list=((m&&m.episodes&&m.episodes[c.n])||[]).map(function(s,i){return{name:'عربي: '+(s.name||'سيرفر '+(i+1)),url:s.url,quality:s.quality||'',type:s.type}}).concat(r[1]).filter(function(s){return/^https?:\/\//.test(s.url)});
-  if(!list.length){stage.firstChild.textContent=ANIME_API?'ما لقينا رابط لهذي الحلقة.':'ما فيه رابط لهذي الحلقة. أضفه في arabic_anime.json أو اضبط ANIME_API.';return}
-  list.forEach(function(s){srv.appendChild(btn('',s.name+(s.quality?' '+s.quality:''),function(){source(s,stage);[].forEach.call(srv.children,function(b){b.className=''});this.className='on'}))});srv.firstChild.click()})}
+  var m=r[0][c.x.id],list=((m&&m.episodes&&m.episodes[c.n])||[]).map(function(s,i){return{name:'عربي: '+(s.name||'سيرفر '+(i+1)),url:s.url,quality:s.quality||'',type:s.type}}).concat((load('alink',{})[c.x.id+':'+c.n]||[]).map(function(u,i){return{name:'رابطي '+(i+1),url:u,type:/\.m3u8(\?|$)/i.test(u)?'m3u8':/\/(embed|e)\//i.test(u)?'embed':'mp4'}}),r[1]).filter(function(s){return/^https?:\/\//.test(s.url)});
+  var addb=btn(ic('plus'),'إضافة رابط',function(){addLink(c)});
+  if(!list.length){stage.firstChild.textContent='ما فيه رابط لهذي الحلقة.';srv.appendChild(addb);addb.focus();return}
+  list.forEach(function(s){srv.appendChild(btn('',s.name+(s.quality?' '+s.quality:''),function(){source(s,stage);[].forEach.call(srv.children,function(b){b.className=''});this.className='on'}))});srv.appendChild(addb);srv.firstChild.click()})}
+function addLink(c){var sh=$('sheet'),b=el('div'),u=el('input'),m=el('p',''),k=c.x.id+':'+c.n;sh.innerHTML='';sh.hidden=false;sh.onclick=null;u.placeholder='https://';u.dir='ltr';
+ function done(a){var all=load('alink',{});a.length?all[k]=a:delete all[k];if(!save('alink',all)){m.textContent='تعذر الحفظ.';return}sh.hidden=true;play()}
+ [el('b','','رابط الحلقة '+c.n),u,btn(ic('link'),'حفظ وتشغيل',function(){var v=u.value.trim();if(!/^https?:\/\//.test(v)){m.textContent='اكتب رابط يبدأ بـ http';return}done([v].concat(load('alink',{})[k]||[]))}),btn(ic('trash'),'حذف روابطي لهذي الحلقة',function(){done([])}),btn('','إلغاء',function(){sh.hidden=true}),m].forEach(function(x){b.appendChild(x)});sh.appendChild(b);u.focus()}
 function source(s,stage){stop();stage.innerHTML='';var type=s.type||(/\.m3u8(\?|$)/i.test(s.url)?'m3u8':/\.(mp4|webm|mkv)(\?|$)/i.test(s.url)?'mp4':'embed');
  if(type==='embed'){if((window.App&&!window.KEY)||(window.Up&&!Up.embed)){stage.appendChild(el('p','','هذا السيرفر يحتاج تحديث التطبيق من صفحة الإصدارات (Releases).'));return}
   mark();if(window.Up){stage.appendChild(btn(ic('play'),'افتح المشغل',function(){Up.embed(s.url)}));return}
