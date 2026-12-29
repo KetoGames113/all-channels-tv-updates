@@ -21,13 +21,31 @@ Promise.all(LG.map(league)).then(function(a){if(!a.every(function(x){return!x}))
   var c=load('matches',null);if(c){note='بدون اتصال بالمصادر. آخر جدول محفوظ بتاريخ '+new Date(c.at).toLocaleDateString('ar')+'. ';return c.a}return a})}).then(function(a){if(view!=='matches'||!wait.parentNode)return;
 var m=[].concat.apply([],a.filter(Boolean)).filter(function(x){return x.e.status.type.state!=='post'||Date.now()-new Date(x.e.date)<864e5/4}).sort(function(x,y){return new Date(x.e.date)-new Date(y.e.date)});
 wait.textContent=note+(m.length?'الأوقات بتوقيت جهازك. الناقل حسب حقوق البطولة في الشرق الأوسط، وممكن يختلف رقم القناة.':a.every(function(x){return!x})?'تعذر جلب المباريات. تأكد من الإنترنت.':'ما فيه مباريات خلال 7 أيام.');
-if(!m.length)V.appendChild(art('no-matches'));m.forEach(function(x){var c=x.e.competitions[0].competitors,st=x.e.status.type.state,row=el('div','row wide'),info=el('b'),t=el('div','',c[0].team.displayName+(st==='pre'?' × ':' '+c[0].score+' - '+c[1].score+' ')+c[1].team.displayName);t.dir='auto';info.appendChild(t);
-info.appendChild(el('small','',x.l[1]+'، '+(st==='in'?'مباشر الآن':new Date(x.e.date).toLocaleString('ar',{weekday:'long',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'، على '+x.l[2]));row.innerHTML=ic(st==='in'?'live-match':'stadium');row.appendChild(info);
-var id=x.e.id;
-function watch(k){var m_=load('matchCh',{});m_[id]=k.id;save('matchCh',m_);open_(k)}
-function list(ch){sheet(ch.length?'القنوات الناقلة ('+x.l[2]+')':'ما عندك قناة '+x.l[2]+'. أضف اشتراكك من «قنواتي»',ch.length?ch.map(function(k,i){return[i,k.name]}):[[-1,'حسناً']],-2,function(i){if(i>-1)watch(ch[i])})}
-function tap(){var ch=chans(x.l[3]),last_=load('matchCh',{})[id],k=ch.filter(function(c){return c.id===last_})[0];
- if(st!=='in'||!ch.length)return list(ch);watch(k||ch[0])}
-if(st!=='post'){row.tabIndex=0;row.style.cursor='pointer';row.onclick=tap;row.onkeydown=function(e){if(e.key==='Enter'&&e.target===row)tap()};
- row.appendChild(btn(ic('tv'),'القنوات',function(e){e.stopPropagation();list(chans(x.l[3]))}))}
-V.appendChild(row)})})};
+if(!m.length)V.appendChild(art('no-matches'));
+var now0=Date.now(),ticks=[];
+function crest(t){var i=el('img','crest');i.loading='lazy';i.alt='';i.src=(t.logo||'').replace(/^http:/,'https:');i.onerror=function(){i.style.visibility='hidden'};return i}
+function clk(sec){sec=Math.max(0,Math.round(sec));var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=sec%60;return(h?h+':':'')+(h?String(m).padStart(2,'0'):m)+':'+String(s2).padStart(2,'0')}
+m.forEach(function(x){var c=x.e.competitions[0].competitors,home=c[0],away=c[1],st=x.e.status.type.state,d=new Date(x.e.date);
+ var card=el('div','match'),head=el('div','mhead'),mclock=el('div','mclock'),pill=el('div','pill'),sub=el('small','sub');
+ function side(t,sc){var w=el('div','mside');w.appendChild(crest(t.team));var n=el('span','',t.team.displayName);n.dir='auto';w.appendChild(n);if(sc!==null){var s_=el('b','mscore',sc);w.appendChild(s_)}return w}
+ if(st==='pre'){pill.className='pill pre';var diff=(d-now0)/1000;
+   if(diff<864e2){pill.textContent=clk(diff);ticks.push(function(){diff=(d-Date.now())/1000;pill.textContent=diff>0?clk(diff):'الآن'})}
+   else pill.textContent=d.toLocaleDateString('ar',{day:'numeric',month:'short'});
+   sub.textContent=d.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'});
+   head.appendChild(side(home,null));head.appendChild(mclock);head.appendChild(side(away,null))}
+ else{var live=st==='in',base=0,t0=now0;if(live){var dc=/(\d+)\D+(\d+)/.exec(x.e.status.displayClock||'');if(dc)base=(+dc[1])*60+(+dc[2])}
+  pill.className='pill '+(live?'live':'post');pill.textContent=live?clk(base):(x.e.status.type.shortDetail||'انتهت');
+  if(live)ticks.push(function(){pill.textContent=clk(base+(Date.now()-t0)/1000)});
+  sub.textContent=live?'مباشر الآن':'انتهت';
+  head.appendChild(side(home,String(home.score||0)));head.appendChild(mclock);head.appendChild(side(away,String(away.score||0)))}
+ mclock.appendChild(pill);mclock.appendChild(sub);card.appendChild(head);
+ var foot=el('div','mfoot wide'),info=el('span','',x.l[1]+' · على '+x.l[2]);info.innerHTML=ic(x.l[1]==='الدوري السعودي'?'ball':'ball')+info.innerHTML;foot.appendChild(info);
+ var id=x.e.id;
+ function watch(k){var m_=load('matchCh',{});m_[id]=k.id;save('matchCh',m_);open_(k)}
+ function list(ch){sheet(ch.length?'القنوات الناقلة ('+x.l[2]+')':'ما عندك قناة '+x.l[2]+'. أضف اشتراكك من «قنواتي»',ch.length?ch.map(function(k,i){return[i,k.name]}):[[-1,'حسناً']],-2,function(i){if(i>-1)watch(ch[i])})}
+ function tap(){var ch=chans(x.l[3]),last_=load('matchCh',{})[id],k=ch.filter(function(c){return c.id===last_})[0];
+  if(st!=='in'||!ch.length)return list(ch);watch(k||ch[0])}
+ if(st!=='post'){card.tabIndex=0;card.style.cursor='pointer';card.onclick=tap;card.onkeydown=function(e){if(e.key==='Enter'&&e.target===card)tap()};
+  foot.appendChild(btn(ic('tv'),'القنوات',function(e){e.stopPropagation();list(chans(x.l[3]))}))}
+ card.appendChild(foot);V.appendChild(card)});
+ if(ticks.length){var iv=setInterval(function(){if(view!=='matches'||!V.isConnected)return clearInterval(iv);ticks.forEach(function(f){f()})},1000)}})};
