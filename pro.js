@@ -67,6 +67,7 @@ function exportAll(){var r=buildM3U(),name='all-channels.m3u';if(!r.n)return toa
  if(window.App&&/Android/i.test(navigator.userAgent)){
   if(!App.saveFile)return needApk();
   /* المفتاح يوصل بعد اكتمال تحميل الصفحة: ننتظره بدل ما نقول إن النسخة قديمة */
+  if(!window.KEY)window.stop();
   var save_=function(left){if(!window.KEY){if(left)return setTimeout(function(){save_(left-1)},1000);return toast('التطبيق لسا يحمّل. سكره وافتحه وجرب مرة ثانية.')}var p=App.saveFile(r.text,KEY);toast(p?'انحفظ '+r.n+' قناة في '+p:'تعذر الحفظ على الجهاز.')};return save_(10)}
  var a=el('a');a.href=URL.createObjectURL(new Blob([r.text],{type:'audio/x-mpegurl'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('تصدير '+r.n+' قناة: '+name)}
 /* يرجع نفس القنوات: المعروفة تاخذ روابطها، والباقي ينضاف لقنواتي، مع المفضلة والقوائم */
