@@ -53,3 +53,6 @@ textarea{font:inherit;color:inherit;border:2px solid transparent;border-radius:1
 #ui:not(.off):not(.lock)~#sub{bottom:118px}@media(orientation:portrait){#ui:not(.off):not(.lock)~#sub{bottom:170px}}
 
 .card .num{position:absolute;top:6px;left:6px;min-width:24px;padding:1px 7px;border-radius:12px;background:#1ea7ff;color:#fff;font:bold 13px/20px system-ui;text-align:center}.card.grp{border-color:#1ea7ff55}
+
+.vars{display:flex;gap:6px;overflow-x:auto;padding:2px 0;touch-action:pan-x;flex-basis:100%;min-width:0;order:10}.top .vars button{margin:0}.vars button{flex:0 0 auto;padding:6px 12px;border-radius:20px;background:#000a;color:#fff;font-size:13px;white-space:nowrap}.vars button.on{background:#1ea7ff}#ui.off .vars,#ui.lock .vars{visibility:hidden}.card .num.vn{left:auto;right:6px;background:#6a5cff}#ui .bot{flex-wrap:wrap}
+.hasvars #load.err{top:40%}.hasvars #load.err svg{display:none}
