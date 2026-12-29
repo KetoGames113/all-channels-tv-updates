@@ -12,7 +12,7 @@ function shareSend(L){var box=dialog(L?'إرسال قائمة «'+L.name+'»':'�
  if(!LAN){m.textContent='الإرسال يحتاج آخر نسخة من ملف التطبيق (APK أو ويندوز). الاستقبال يشتغل على هذي النسخة.';return}
  /* نعطي الشاشة فرصة ترسم الرسالة قبل التجهيز */
  setTimeout(function(){if(!box.isConnected||$('sheet').hidden)return;try{
-  var r=buildM3U(L);if(!r.n){m.textContent='ما فيه قنوات فيها روابط.';return}
+  var r=buildM3U(L||null);if(!r.n){m.textContent='ما فيه قنوات فيها روابط.';return}
   var ips=lanIps();if(!ips.length){m.textContent='ما فيه شبكة محلية. اربط الجهاز بالواي فاي.';return}
   var code=String(1000+crypto.getRandomValues(new Uint32Array(1))[0]%9000);
   if(!LAN.start(r.lines,code))throw new Error('start');
@@ -29,18 +29,24 @@ function findSenders(say){var hosts=[];lanIps().forEach(function(ip){var p=ip.sl
   return ask_('http://'+h+':'+PORT+'/ping',1200).then(function(r){if(r.text==='all-channels')found_.push(h)}).catch(function(){}).then(worker)}
  var w=[];for(var k=0;k<32;k++)w.push(worker());return Promise.all(w).then(function(){return found_})}
 /* استقبال خفيف للتلفاز: نقرأ الملف سطر بسطر وهو ينزل (ينفك ضغطه أول بأول) ونخليه قائمة التلفاز */
-function lightImport(res,say){var ch=[],byId_={},info=null,meta={},rest='',dec=new TextDecoder(),ok=false;
+var TV_MAX=20000;
+/* substring يحجز النص الأصلي كله بالذاكرة، فنعمل نسخة مستقلة */
+function own(s){return s?JSON.parse(JSON.stringify(s)):''}
+function lightImport(res,say){var keep=null,skipped=0,ch=[],byId_={},info=null,meta={},rest='',dec=new TextDecoder(),ok=false;
  /* نفرّغ الذاكرة قبل التنزيل */
  all=[];mc=null;items=[];list=[];queue=[];tvCache=null;byId=null;vmap=null;$('view').innerHTML='';
  function attr(l,k){var i=l.indexOf(k+'="');if(i<0)return'';i+=k.length+2;return l.slice(i,l.indexOf('"',i))}
+ /* قنوات قوائمك والمفضلة والأرقام المثبتة تدخل دائماً حتى لو امتلأ الحد */
+ function wanted(id){if(!keep){keep={};(meta['X-LISTS']||[]).forEach(function(r){(r.ids||[]).forEach(function(i){keep[i]=1})});Object.keys(meta['X-PINS']||{}).forEach(function(i){keep[i]=1})}return keep[id]}
  function line(l){l=l.trim();if(!l)return;
   if(l.indexOf('#EXTM3U')===0)ok=l.indexOf('x-app="all-channels"')>-1;
   else if(l.indexOf('#X-')===0){var i=l.indexOf(':');try{meta[l.slice(1,i)]=JSON.parse(l.slice(i+1))}catch(e){}}
   else if(l.indexOf('#EXTINF')===0)info=l;
-  else if(info&&/^https?:/.test(l)){var id=attr(info,'tvg-id')||'my:'+l,x=byId_[id];
-   if(!x){var at=info.lastIndexOf('",'),g=attr(info,'group-title');x=byId_[id]=[id,info.slice(at+2),'',attr(info,'tvg-country'),g?g.split(';'):['general'],attr(info,'tvg-logo'),[],+attr(info,'x-num')||0];ch.push(x);if(attr(info,'x-fav'))favs[id]=1}
-   if(x[6].length<3)x[6].push([l,+attr(info,'x-q')||0]);info=null}}
- function feed(t){var a=(rest+t).split('\n');rest=a.pop();a.forEach(line)}
+  else if(info&&/^https?:/.test(l)){var id=own(attr(info,'tvg-id')||'my:'+l),x=byId_[id];
+   if(!x&&ch.length>=TV_MAX&&!wanted(id)&&!attr(info,'x-fav')){skipped++;info=null;return}
+   if(!x){var at=info.lastIndexOf('",'),g=attr(info,'group-title');var logo=attr(info,'tvg-logo');x=byId_[id]=[id,own(info.slice(at+2)),'',own(attr(info,'tvg-country')),g?own(g).split(';'):['general'],logo.length<300&&!/^data:/i.test(logo)?own(logo):'',[],+attr(info,'x-num')||0];ch.push(x);if(attr(info,'x-fav'))favs[id]=1}
+   if(x[6].length<2)x[6].push([own(l),+attr(info,'x-q')||0]);info=null}}
+ function feed(t){var a=(rest+t).split('\n');rest=own(a.pop());a.forEach(line)}
  var got=0,reader=res.body.getReader();
  function step(){return reader.read().then(function(r){if(r.done){feed(dec.decode()+'\n');return}got+=r.value.length;feed(dec.decode(r.value,{stream:true}));say('وصل '+ch.length.toLocaleString('en')+' قناة ('+Math.round(got/1048576)+' MB)…');return step()})}
  return step().then(function(){if(!ok||!ch.length)throw'ملف غير صالح أو ناقص.';say('جاري الحفظ…');byId_=null;
@@ -49,7 +55,7 @@ function lightImport(res,say){var ch=[],byId_={},info=null,meta={},rest='',dec=n
    var have={};ch.forEach(function(x){have[x[0]]=1});var n=ch.length;ch=null;
    (meta['X-LISTS']||[]).forEach(function(r){if(!r||!r.name||!Array.isArray(r.ids))return;var L=lists.filter(function(l){return l.name===r.name})[0]||newList(String(r.name));L.ids=r.ids});
    pins=meta['X-PINS']||{};found={};nums={};set.tl='all';save('recv',1);save('found',{});save('pins',pins);save('favs',favs);save('set',set);save('health',{});saveLists();
-   return Promise.all([dbSet('found',{}),dbSet('nums',{}),dbSet('dead',{}),setMine(mine.filter(function(x){return!have[x[0]]}))]).then(function(){say('وصلت '+n.toLocaleString('en')+' قناة. جاري إعادة الفتح…');setTimeout(function(){location.reload()},1500);return n})})})}
+   return Promise.all([dbSet('found',{}),dbSet('nums',{}),dbSet('dead',{}),setMine(mine.filter(function(x){return!have[x[0]]}))]).then(function(){say('وصلت '+n.toLocaleString('en')+' قناة.'+(skipped?' أخذ التلفاز أول '+TV_MAX.toLocaleString('en')+' حتى ما يعلق. للباقي اعمل قوائم وابعتها.':'')+' جاري إعادة الفتح…');setTimeout(function(){location.reload()},skipped?6000:1500);return n})})})}
 function lightPull(h,code,say){return fetch('http://'+h+':'+PORT+'/list?code='+code,{cache:'no-store'}).then(function(r){if(r.status===403)throw'الرمز غلط.';if(!r.ok||!r.body)throw'تعذر الاتصال بالجهاز.';
  return lightImport(r,say).catch(function(e){setTimeout(function(){location.reload()},4000);throw e})})}
 function shareReceive(){var box=dialog('استقبال من جهاز على نفس الشبكة'),code=el('input'),ip=el('input'),m=el('p',''),busy=false;$('sheet').onclick=null;

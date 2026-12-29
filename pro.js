@@ -61,7 +61,7 @@ function buildM3U(only){var t=['#EXTM3U x-app="all-channels"'],seen={},n=0,no={}
  t.push('#X-LISTS:'+JSON.stringify(lists.filter(function(l){return!only||l===only}).map(function(l){return{name:l.name,ids:l.ids}})));t.push('#X-PINS:'+JSON.stringify(pins));
  every().forEach(function(c){if(seen[c.id]||!c.s.length||only&&only.ids.indexOf(c.id)<0)return;seen[c.id]=1;n++;
   var inl=lists.filter(function(l){return l.ids.indexOf(c.id)>-1}).map(function(l){return q_(l.name).replace(/\|/g,' ')}).join('|');
-  c.s.forEach(function(u){t.push('#EXTINF:-1 tvg-id="'+q_(c.id)+'" tvg-logo="'+q_(c.logo)+'" tvg-country="'+q_(c.c)+'" group-title="'+q_(c.cats.join(';'))+'"'+(u[1]?' x-q="'+u[1]+'"':'')+(favs[c.id]?' x-fav="1"':'')+(inl&&!only?' x-lists="'+inl+'"':'')+(no[c.id]?' x-num="'+no[c.id]+'"':'')+','+q_(c.name),u[0])})});return{lines:t,n:n}}
+  (only===undefined?c.s:c.s.slice(0,3)).forEach(function(u){t.push('#EXTINF:-1 tvg-id="'+q_(c.id)+'" tvg-logo="'+q_(only===undefined||c.logo.length<300&&!/^data:/i.test(c.logo)?c.logo:'')+'" tvg-country="'+q_(c.c)+'" group-title="'+q_(c.cats.join(';'))+'"'+(u[1]?' x-q="'+u[1]+'"':'')+(favs[c.id]?' x-fav="1"':'')+(inl&&!only?' x-lists="'+inl+'"':'')+(no[c.id]?' x-num="'+no[c.id]+'"':'')+','+q_(c.name),u[0])})});return{lines:t,n:n}}
 /* التصدير يحتاج APK جديد: نعرض رقم المثبت ونثبّت من هنا إذا النسخة تدعم */
 function needApk(){var v=App.apkVersion?App.apkVersion():0,box=dialog('التصدير يحتاج تحديث ملف التطبيق (APK)');
  box.appendChild(el('p','','المثبت عندك: '+(v||'نسخة قديمة')+' · المطلوب: 50 أو أحدث. '+(App.installApk?'':'نزّله من ketogames113.github.io/all-channels-tv-download وثبّته فوق الحالي، بدون حذف القديم.')));
