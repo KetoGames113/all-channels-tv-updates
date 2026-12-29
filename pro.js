@@ -57,9 +57,11 @@ function refreshAll(){var box=dialog('تحديث روابط كل القنوات'
    health={};save('health',health);return saveFound().then(function(ok){mc=null;m.textContent='خلص. '+more+' قناة أخذت سيرفرات إضافية، منها '+first+' صار إلها رابط لأول مرة. ('+got+' من '+srcs.length+' مصادر اشتغلت)'+(ok?'':' تعذر الحفظ على الجهاز.');x.textContent='تم';x.onclick=function(){$('sheet').hidden=true;render()}})})}).catch(function(){m.textContent='تعذر التحديث. تأكد من الإنترنت.'})}
 /* ---- تصدير واستيراد كل القنوات ---- */
 function q_(s){return String(s||'').replace(/["\r\n]/g,' ')}
-function buildM3U(){var t=['#EXTM3U x-app="all-channels"'],seen={},n=0;every().forEach(function(c){if(seen[c.id]||!c.s.length)return;seen[c.id]=1;n++;
+function buildM3U(only){var t=['#EXTM3U x-app="all-channels"'],seen={},n=0,no={};tvAll().forEach(function(x){no[x.c.id]=x.n});
+ t.push('#X-LISTS:'+JSON.stringify(lists.filter(function(l){return!only||l===only}).map(function(l){return{name:l.name,ids:l.ids}})));t.push('#X-PINS:'+JSON.stringify(pins));
+ every().forEach(function(c){if(seen[c.id]||!c.s.length||only&&only.ids.indexOf(c.id)<0)return;seen[c.id]=1;n++;
   var inl=lists.filter(function(l){return l.ids.indexOf(c.id)>-1}).map(function(l){return q_(l.name).replace(/\|/g,' ')}).join('|');
-  c.s.forEach(function(u){t.push('#EXTINF:-1 tvg-id="'+q_(c.id)+'" tvg-logo="'+q_(c.logo)+'" tvg-country="'+q_(c.c)+'" group-title="'+q_(c.cats.join(';'))+'"'+(u[1]?' x-q="'+u[1]+'"':'')+(favs[c.id]?' x-fav="1"':'')+(inl?' x-lists="'+inl+'"':'')+','+q_(c.name),u[0])})});return{lines:t,n:n}}
+  c.s.forEach(function(u){t.push('#EXTINF:-1 tvg-id="'+q_(c.id)+'" tvg-logo="'+q_(c.logo)+'" tvg-country="'+q_(c.c)+'" group-title="'+q_(c.cats.join(';'))+'"'+(u[1]?' x-q="'+u[1]+'"':'')+(favs[c.id]?' x-fav="1"':'')+(inl&&!only?' x-lists="'+inl+'"':'')+(no[c.id]?' x-num="'+no[c.id]+'"':'')+','+q_(c.name),u[0])})});return{lines:t,n:n}}
 /* التصدير يحتاج APK جديد: نعرض رقم المثبت ونثبّت من هنا إذا النسخة تدعم */
 function needApk(){var v=App.apkVersion?App.apkVersion():0,box=dialog('التصدير يحتاج تحديث ملف التطبيق (APK)');
  box.appendChild(el('p','','المثبت عندك: '+(v||'نسخة قديمة')+' · المطلوب: 50 أو أحدث. '+(App.installApk?'':'نزّله من ketogames113.github.io/all-channels-tv-download وثبّته فوق الحالي، بدون حذف القديم.')));
@@ -77,12 +79,16 @@ function exportAll(){var r=buildM3U(),name='all-channels.m3u';if(!r.n)return toa
   var save_=function(left){if(!window.KEY){if(left)return setTimeout(function(){save_(left-1)},1000);return toast('التطبيق لسا يحمّل. سكره وافتحه وجرب مرة ثانية.')}writeOut(r)};return save_(10)}
  var a=el('a');a.href=URL.createObjectURL(new Blob([r.lines.join('\n')],{type:'audio/x-mpegurl'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('تصدير '+r.n+' قناة: '+name)}
 /* يرجع نفس القنوات: المعروفة تاخذ روابطها، والباقي ينضاف لقنواتي، مع المفضلة والقوائم */
-function restore(text){var ch={},order=[],cur_;text.split(/\r?\n/).forEach(function(l){l=l.trim();if(l.indexOf('#EXTINF')===0){var g=function(k){var m=new RegExp(k+'="([^"]*)"').exec(l);return m?m[1]:''},name=l.slice(l.lastIndexOf('",')>-1?l.lastIndexOf('",')+2:l.indexOf(',')+1).trim();cur_={id:g('tvg-id'),name:name,logo:g('tvg-logo'),c:g('tvg-country'),cats:g('group-title'),q:+g('x-q')||0,fav:g('x-fav'),lists:g('x-lists')}}
+function restore(text){var ch={},order=[],cur_;text.split(/\r?\n/).forEach(function(l){l=l.trim();if(l.indexOf('#EXTINF')===0){var g=function(k){var m=new RegExp(k+'="([^"]*)"').exec(l);return m?m[1]:''},name=l.slice(l.lastIndexOf('",')>-1?l.lastIndexOf('",')+2:l.indexOf(',')+1).trim();cur_={id:g('tvg-id'),name:name,logo:g('tvg-logo'),c:g('tvg-country'),cats:g('group-title'),q:+g('x-q')||0,fav:g('x-fav'),lists:g('x-lists'),num:+g('x-num')||0}}
    else if(cur_&&/^https?:/.test(l)){var id=cur_.id||'my:'+l;if(!ch[id]){ch[id]=cur_;cur_.id=id;cur_.u=[];order.push(cur_)}ch[id].u.push([l,cur_.q]);cur_=null}});
  return ready.then(function(){var known={};all.concat(mine.map(mk)).forEach(function(c){known[c.id]=c});var add=[];
   order.forEach(function(x){var c=known[x.id];if(c){var have={};c.s.forEach(function(u){have[u[0]]=1});var u=x.u.filter(function(z){return!have[z[0]]});if(u.length){c.s=c.s.concat(u);found[c.id]=(found[c.id]||[]).concat(u)}}
     else add.push([x.id,x.name,'',x.c,x.cats?x.cats.split(';'):['general'],x.logo,x.u]);
-    if(x.fav)favs[x.id]=1;if(x.lists)x.lists.split('|').forEach(function(n){var L=lists.filter(function(l){return l.name===n})[0]||newList(n);if(L.ids.indexOf(x.id)<0)L.ids.push(x.id)})});
+    if(x.num)nums[x.id]=x.num;if(x.fav)favs[x.id]=1;if(x.lists)x.lists.split('|').forEach(function(n){var L=lists.filter(function(l){return l.name===n})[0]||newList(n);if(L.ids.indexOf(x.id)<0)L.ids.push(x.id)})});
+  /* ترتيب القوائم وأرقامها كما هي عند المرسل */
+  var meta=function(tag){var m=new RegExp('^#'+tag+':(.*)$','m').exec(text);try{return m?JSON.parse(m[1]):null}catch(e){return null}};
+  (meta('X-LISTS')||[]).forEach(function(r){if(!r||!r.name||!Array.isArray(r.ids))return;var L=lists.filter(function(l){return l.name===r.name})[0]||newList(String(r.name));L.ids=r.ids.concat(L.ids.filter(function(i){return r.ids.indexOf(i)<0}))});
+  var p=meta('X-PINS')||{};Object.keys(p).forEach(function(k){pins[k]=+p[k]});savePins();dbSet('nums',nums);
   save('favs',favs);saveLists();return saveFound().then(function(a){return add.length?setMine(mine.concat(add)):a}).then(function(ok){mc=null;return ok?order.length:-1})})}
 function importAll(){var f=el('input');f.type='file';f.hidden=true;document.body.appendChild(f);
  f.onchange=function(){var file=f.files[0];f.remove();if(!file)return;var r=new FileReader();r.onload=function(){var t=decodeText(r.result);if(t.indexOf('x-app="all-channels"')<0){addUrl();var a=$('sheet').querySelector('textarea');a.value=t;toast('ملف M3U عادي. اضغط «إضافة».');return}

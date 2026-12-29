@@ -57,6 +57,7 @@ function listTools(V){var L=curList();
  V.appendChild(btn(ic('plus'),'إضافة قنوات',function(){addToList(L)},'row wide'));
  V.appendChild(btn(ic('trash'),editing?'خلصت الإزالة':'إزالة قنوات',function(){editing=!editing;render()},'row wide'+(editing?' on':'')));
  V.appendChild(btn(ic('gear'),'تغيير اسم القائمة',function(){askName('اسم القائمة',L.name,function(n){L.name=n;saveLists();render()})},'row wide'));
+ V.appendChild(btn(ic('link'),'إرسال القائمة لجهاز ثاني',function(){shareSend(L)},'row wide'));
  V.appendChild(btn(ic('trash'),'حذف القائمة',function(){var box=dialog('حذف «'+L.name+'»؟');[btn('','نعم، احذف',function(){lists=lists.filter(function(x){return x!==L});saveLists();$('sheet').hidden=true;lid=null;render()}),btn('','إلغاء',function(){$('sheet').hidden=true})].forEach(function(x){box.appendChild(x)});box.querySelector('button').focus()},'row wide'));
  if(editing)V.appendChild(el('p','','اضغط على القناة لإزالتها من القائمة.'))}
 var items=[];

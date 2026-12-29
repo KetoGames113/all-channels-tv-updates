@@ -2,6 +2,11 @@ var LG=[['ksa.1','الدوري السعودي','ثمانية',/thmanyah|ثمان
 /* قنوات الناقل من قنواتك: بدون قنوات الأخبار، والعربية أول، وبالترتيب الرقمي */
 function chans(re){function rank(n){return/france|français|\bfr\b|turk|türk|\busa?\b|australia|malaysia|asia|indonesia|thai/i.test(n)?2:/[\u0621-\u064A]|\bar\b|arab|mena/i.test(n)?0:1}
  return every().filter(function(k){return re.test(k.name)&&!/news|xtra|haber|أخبار|اخبار|الإخبار|الاخبار/i.test(k.name)}).sort(function(a,b){return rank(a.name)-rank(b.name)||a.name.localeCompare(b.name,'en',{numeric:true})})}
+/* مصدر احتياطي (TheSportsDB المجاني): يعطي المباراة الجاية بس من كل بطولة */
+var DB={'ksa.1':[4668,/saudi/i],'eng.1':[4328,/premier league/i],'esp.1':[4335,/la liga/i],'uefa.champions':[4480,/champions league/i],'ita.1':[4332,/serie a/i],'fra.1':[4334,/ligue 1/i]};
+function backup(l){var d=DB[l[0]];return fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+d[0]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+ return(j.events||[]).filter(function(x){return d[1].test(x.strLeague||'')}).map(function(x){var iso=(x.strTimestamp||x.dateEvent+'T'+(x.strTime||'00:00:00')).replace(/(Z|\+00:00)?$/,'Z');
+  return{l:l,e:{id:'db'+x.idEvent,date:iso,status:{type:{state:'pre'}},competitions:[{competitors:[{team:{displayName:x.strHomeTeam}},{team:{displayName:x.strAwayTeam}}]}]}}})}).catch(function(){return null})}
 window.matches_=function(V){var wait=el('p','','جاري جلب المباريات…');V.appendChild(wait);
 function ymd(d){return new Date(Date.now()+d*864e5).toISOString().slice(0,10).replace(/-/g,'')}
 /* ESPN صار يرفض مدى التواريخ: نطلب بالشهر، وإذا فشل نطلب يوم يوم */
@@ -10,9 +15,12 @@ var days=[-1,0,1,2,3,4,5,6,7].map(ymd),months=days.map(function(d){return d.slic
 function league(l){function all_(ds){return Promise.all(ds.map(function(d){return get(l,d).catch(function(){return null})})).then(function(a){if(a.every(function(x){return!x}))throw 0;return[].concat.apply([],a.filter(Boolean))})}
  return Promise.all(months.map(function(d){return get(l,d)})).then(function(a){return[].concat.apply([],a)}).catch(function(){return all_(days)}).then(function(ev){var seen={};
   return ev.filter(function(e){var k=new Date(e.date).toISOString().slice(0,10).replace(/-/g,'');if(seen[e.id]||k<days[0]||k>days[8])return false;return seen[e.id]=true}).map(function(e){return{e:e,l:l}})}).catch(function(){return null})}
-Promise.all(LG.map(league)).then(function(a){if(view!=='matches'||!wait.parentNode)return;
+var note='';
+Promise.all(LG.map(league)).then(function(a){if(!a.every(function(x){return!x})){save('matches',{at:Date.now(),a:a});return a}
+ return Promise.all(LG.map(backup)).then(function(b){if(b.some(function(x){return x&&x.length})){note='المصدر الأساسي ما رد. هذا احتياطي: المباراة الجاية بس من كل بطولة. ';return b}
+  var c=load('matches',null);if(c){note='بدون اتصال بالمصادر. آخر جدول محفوظ بتاريخ '+new Date(c.at).toLocaleDateString('ar')+'. ';return c.a}return a})}).then(function(a){if(view!=='matches'||!wait.parentNode)return;
 var m=[].concat.apply([],a.filter(Boolean)).filter(function(x){return x.e.status.type.state!=='post'||Date.now()-new Date(x.e.date)<864e5/4}).sort(function(x,y){return new Date(x.e.date)-new Date(y.e.date)});
-wait.textContent=m.length?'الأوقات بتوقيت جهازك. الناقل حسب حقوق البطولة في الشرق الأوسط، وممكن يختلف رقم القناة.':a.every(function(x){return!x})?'تعذر جلب المباريات. تأكد من الإنترنت.':'ما فيه مباريات خلال 7 أيام.';
+wait.textContent=note+(m.length?'الأوقات بتوقيت جهازك. الناقل حسب حقوق البطولة في الشرق الأوسط، وممكن يختلف رقم القناة.':a.every(function(x){return!x})?'تعذر جلب المباريات. تأكد من الإنترنت.':'ما فيه مباريات خلال 7 أيام.');
 if(!m.length)V.appendChild(art('no-matches'));m.forEach(function(x){var c=x.e.competitions[0].competitors,st=x.e.status.type.state,row=el('div','row wide'),info=el('b'),t=el('div','',c[0].team.displayName+(st==='pre'?' × ':' '+c[0].score+' - '+c[1].score+' ')+c[1].team.displayName);t.dir='auto';info.appendChild(t);
 info.appendChild(el('small','',x.l[1]+'، '+(st==='in'?'مباشر الآن':new Date(x.e.date).toLocaleString('ar',{weekday:'long',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'، على '+x.l[2]));row.innerHTML=ic(st==='in'?'live-match':'stadium');row.appendChild(info);
 var id=x.e.id;
