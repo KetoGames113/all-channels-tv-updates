@@ -9,16 +9,18 @@ dbGet('found').then(function(f){if(!f)return;Object.keys(f).forEach(function(id)
 var TAG=/^(hd|fhd|uhd|sd|4k|8k|\d{3,4}p|hevc|h265|raw|vip|backup|arabic|arab|arabia|english|french|francais|spanish|espanol|latino|german|deutsch|italian|italia|turkish|turkiye|turk|turkey|hindi|russian|portuguese|brasil|brazil|polska|poland|indonesia|romania|nordic|asia|africa|europe|mena|usa|us|uk|india|japan|korea|east|west|pacific|international|intl|int|عربي|العربيه)$/;
 var BRAND=/^(bein|cartoon network|cartoonito|spacetoon|crunchyroll|nickelodeon|nick jr|disney|mbc|al jazeera|al arabiya|rotana|ssc|alkass|dubai|abu dhabi|national geographic|discovery|sky|fox|espn|eurosport|dazn|hbo|boomerang|animax|baby tv|cnn|bbc|france 24|osn)\b/;
 function cleanName(n){return String(n).replace(/^\s*[A-Z]{2,3}\s*[|:]\s*/,'').replace(/\([^)]*\)|\[[^\]]*\]|[ⒼⓈⓎ]/g,' ').replace(/\s+/g,' ').trim()||String(n)}
-function vkey(c){if(c._v!==undefined)return c._v;var w=SMART.words(SMART.toEn(cleanName(c.name)));while(w.length>1&&TAG.test(w[w.length-1]))w.pop();var s=w.join(' ');
+function vkey(c){if(c._v!==undefined)return c._v;var w=SMART.words(SMART.toEn(cleanName(c.name)));while(w.length>1&&TAG.test(w[w.length-1]))w.pop();var s=w.join(' ').replace(/^bein sport\b/,'bein sports').replace(/^arabiya$/,'al arabiya');w=s.split(' ');
  /* الأسماء غير المشهورة ما تندمج بين الدول حتى ما نخلط قنوات مختلفة */
  return c._v=w.join('')+(BRAND.test(s)?'':'|'+(c.c||''))}
 var ARABC=/^(AE|BH|DZ|EG|IQ|JO|KW|LB|LY|MA|MR|OM|PS|QA|SA|SD|SY|TN|YE)$/,pref=load('pref',{}),vmap,vm1,vm2;
 function variantsOf(c){mineAll();if(!vmap||vm1!==all||vm2!==mc){vm1=all;vm2=mc;vmap={};var seen={};every().forEach(function(x){if(seen[x.id])return;seen[x.id]=1;var k=vkey(x);(vmap[k]=vmap[k]||[]).push(x)})}return vmap[vkey(c)]||[c]}
-function rank(c){return(c.s.length?100:0)+(pref[vkey(c)]===c.id?50:0)+(state(c.id)===1?20:state(c.id)===0?-30:0)+(/arab|عرب/i.test(c.name)?9:0)+(ARABC.test(c.c)?5:0)}
+function rank(c){return(c.s.length?100:0)+(isMine(c)?200:0)+(pref[vkey(c)]===c.id?50:0)+(state(c.id)===1?20:state(c.id)===0?-30:0)+(/arab|عرب/i.test(c.name)?9:0)+(ARABC.test(c.c)?5:0)}
 window.merge_=function(a){if(!set.merge)return a;var by={},out=[];a.forEach(function(c){var k=vkey(c);if(!by[k]){by[k]=[];out.push(by[k])}by[k].push(c)});
  return out.map(function(m){if(m.length<2)return m[0];var best=m.slice().sort(function(x,y){return rank(y)-rank(x)})[0],o=Object.create(best);o.base=best;o.nv=m.length;o.name=cleanName(best.name);o._g=undefined;return o})};
 var card0=card;card=function(c){var b=card0(c);if(c.nv>1){var e=el('em','num vn','×'+c.nv);e.title=c.nv+' نسخ';b.appendChild(e)}return b};
-var open0=open_;open_=function(c){open0(c.base||c)};
+function isMine(c){return String(c.id).indexOf('my:')===0}
+var open0=open_;open_=function(c){var t=c.base||c,seen={},links=[],add=function(x){x.s.forEach(function(u){if(!seen[u[0]]){seen[u[0]]=1;links.push(u)}})};
+ variantsOf(t).filter(isMine).forEach(add);if(links.length){add(t);t=Object.create(t);t.s=links}open0(t)};
 function switchTo(c){pref[vkey(c)]=c.id;save('pref',pref);open_(c)}
 zap=function(d){var seen={},l=(list.length?list:every()).map(function(c){return c.base||c}).filter(function(c){var k=vkey(c);if(seen[k]||!c.s.length)return false;return seen[k]=1});
  var i=l.map(vkey).indexOf(vkey(cur));if(l.length)open_(l[((i<0?0:i+d)+l.length)%l.length])};
