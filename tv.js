@@ -8,7 +8,7 @@ function tvAll(){mineAll();if(tvCache&&tvCache.a===all&&tvCache.m===mc)return tv
  base.forEach(function(c){var p=pins[c.id];if(p&&!used[p]){used[p]=1;out.push({c:c,n:p})}else rest.push(c)});
  var free=[];rest.forEach(function(c){var p=nums[c.id];if(p&&!used[p]){used[p]=1;out.push({c:c,n:p})}else free.push(c)});
  free.forEach(function(c){while(used[n])n++;used[n]=1;nums[c.id]=n;changed=true;out.push({c:c,n:n})});
- out.sort(function(a,b){return a.n-b.n});if(changed&&tvReady)dbSet('nums',nums);tvCache={a:all,m:mc,list:out};return out}
+ out.sort(function(a,b){return a.n-b.n});if(changed&&tvReady)dbSet('nums',nums);var at={};out.forEach(function(x){at[x.c.id]=x.n});tvCache={a:all,m:mc,list:out,at:at};return out}
 function tvSources(){return[['all','كل القنوات'],['fav','المفضلة']].concat(lists.map(function(l){return[l.id,l.name]}))}
 /* قناة الرقم داخل القائمة الحالية. في قوائمك الرقم هو ترتيب القناة */
 function tvList(id){id=id||set.tl||'all';if(id==='all')return tvAll();
@@ -17,7 +17,7 @@ function tvList(id){id=id||set.tl||'all';if(id==='all')return tvAll();
  var by={};every().forEach(function(c){if(!by[c.id])by[c.id]=c});
  return L.ids.filter(function(i){return by[i]}).map(function(i,k){return{c:by[i],n:k+1}})}
 function tvIndex(l,c){if(!c)return-1;for(var i=0;i<l.length;i++)if(l[i].c.id===c.id)return i;var k=vkey(c.base||c);for(i=0;i<l.length;i++)if(vkey(l[i].c)===k)return i;return-1}
-function tvNum(c){var l=tvList(),i=tvIndex(l,c);return i<0?'':l[i].n}
+function tvNum(c){if((set.tl||'all')==='all'){tvAll();return tvCache.at[c.id]||''}var l=tvList(),i=tvIndex(l,c);return i<0?'':l[i].n}
 function setNumber(c,n){var id=set.tl,L=lists.filter(function(l){return l.id===id})[0];n=Math.floor(+n);if(!(n>0&&n<100000))return false;
  if(L){var i=L.ids.indexOf(c.id);if(i<0)return false;L.ids.splice(i,1);L.ids.splice(Math.min(n-1,L.ids.length),0,c.id);saveLists()}
  else{Object.keys(pins).forEach(function(k){if(pins[k]===n)delete pins[k]});Object.keys(nums).forEach(function(k){if(nums[k]===n)delete nums[k]});pins[c.id]=n;delete nums[c.id];savePins();dbSet('nums',nums)}
