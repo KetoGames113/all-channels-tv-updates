@@ -6,7 +6,7 @@ function chans(re){function rank(n){return/france|français|\bfr\b|turk|türk|\b
 var DB={'ksa.1':[4668,/saudi/i],'eng.1':[4328,/premier league/i],'esp.1':[4335,/la liga/i],'uefa.champions':[4480,/champions league/i],'ita.1':[4332,/serie a/i],'fra.1':[4334,/ligue 1/i]};
 function backup(l){var d=DB[l[0]];return fetch('https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id='+d[0]).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
  return(j.events||[]).filter(function(x){return d[1].test(x.strLeague||'')}).map(function(x){var iso=(x.strTimestamp||x.dateEvent+'T'+(x.strTime||'00:00:00')).replace(/(Z|\+00:00)?$/,'Z');
-  return{l:l,e:{id:'db'+x.idEvent,date:iso,status:{type:{state:'pre'}},competitions:[{competitors:[{team:{displayName:x.strHomeTeam}},{team:{displayName:x.strAwayTeam}}]}]}}})}).catch(function(){return null})}
+  return{l:l,e:{id:'db'+x.idEvent,date:iso,status:{type:{state:'pre'}},competitions:[{competitors:[{team:{displayName:x.strHomeTeam,logo:x.strHomeTeamBadge}},{team:{displayName:x.strAwayTeam,logo:x.strAwayTeamBadge}}]}]}}})}).catch(function(){return null})}
 window.matches_=function(V){var wait=el('p','','جاري جلب المباريات…');V.appendChild(wait);
 function ymd(d){return new Date(Date.now()+d*864e5).toISOString().slice(0,10).replace(/-/g,'')}
 /* ESPN صار يرفض مدى التواريخ: نطلب بالشهر، وإذا فشل نطلب يوم يوم */
