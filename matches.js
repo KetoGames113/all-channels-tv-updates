@@ -1,10 +1,19 @@
-var LG=[['ksa.1','الدوري السعودي','ثمانية',/thmanyah|ثماني/i],['eng.1','الدوري الإنجليزي','beIN Sports',/\bbein\s*sports?/i],['esp.1','الدوري الإسباني','beIN Sports',/\bbein\s*sports?/i],['uefa.champions','دوري أبطال أوروبا','beIN Sports',/\bbein\s*sports?/i],['ita.1','الدوري الإيطالي','STARZPLAY',/starzplay/i],['fra.1','الدوري الفرنسي','beIN Sports',/\bbein\s*sports?/i]];
+var LG=[['ksa.1','الدوري السعودي','ثمانية',/thmanyah|ثماني/i],['eng.1','الدوري الإنجليزي','beIN Sports',/\bbe\s?in\b.*(sport|رياض)|بي\s*[إا]ن/i],['esp.1','الدوري الإسباني','beIN Sports',/\bbe\s?in\b.*(sport|رياض)|بي\s*[إا]ن/i],['uefa.champions','دوري أبطال أوروبا','beIN Sports',/\bbe\s?in\b.*(sport|رياض)|بي\s*[إا]ن/i],['ita.1','الدوري الإيطالي','STARZPLAY',/starzplay/i],['fra.1','الدوري الفرنسي','beIN Sports',/\bbe\s?in\b.*(sport|رياض)|بي\s*[إا]ن/i]];
+/* قنوات الناقل من قنواتك: بدون قنوات الأخبار، والعربية أول، وبالترتيب الرقمي */
+function chans(re){function rank(n){return/france|français|\bfr\b|turk|türk|\busa?\b|australia|malaysia|asia|indonesia|thai/i.test(n)?2:/[\u0621-\u064A]|\bar\b|arab|mena/i.test(n)?0:1}
+ return every().filter(function(k){return re.test(k.name)&&!/news|xtra|haber|أخبار|اخبار|الإخبار|الاخبار/i.test(k.name)}).sort(function(a,b){return rank(a.name)-rank(b.name)||a.name.localeCompare(b.name,'en',{numeric:true})})}
 window.matches_=function(V){var wait=el('p','','جاري جلب المباريات…');V.appendChild(wait);
 function ymd(d){return new Date(Date.now()+d*864e5).toISOString().slice(0,10).replace(/-/g,'')}
-Promise.all(LG.map(function(l){return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+l[0]+'/scoreboard?dates='+ymd(0)+'-'+ymd(7)).then(function(r){return r.json()}).then(function(j){return(j.events||[]).map(function(e){return{e:e,l:l}})}).catch(function(){return null})})).then(function(a){if(view!=='matches'||!wait.parentNode)return;
-var m=[].concat.apply([],a.filter(Boolean)).sort(function(x,y){return new Date(x.e.date)-new Date(y.e.date)});
+Promise.all(LG.map(function(l){return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+l[0]+'/scoreboard?dates='+ymd(-1)+'-'+ymd(7)).then(function(r){return r.json()}).then(function(j){return(j.events||[]).map(function(e){return{e:e,l:l}})}).catch(function(){return null})})).then(function(a){if(view!=='matches'||!wait.parentNode)return;
+var m=[].concat.apply([],a.filter(Boolean)).filter(function(x){return x.e.status.type.state!=='post'||Date.now()-new Date(x.e.date)<864e5/4}).sort(function(x,y){return new Date(x.e.date)-new Date(y.e.date)});
 wait.textContent=m.length?'الأوقات بتوقيت جهازك. الناقل حسب حقوق البطولة في الشرق الأوسط، وممكن يختلف رقم القناة.':a.every(function(x){return!x})?'تعذر جلب المباريات. تأكد من الإنترنت.':'ما فيه مباريات خلال 7 أيام.';
 if(!m.length)V.appendChild(art('no-matches'));m.forEach(function(x){var c=x.e.competitions[0].competitors,st=x.e.status.type.state,row=el('div','row wide'),info=el('b'),t=el('div','',c[0].team.displayName+(st==='pre'?' × ':' '+c[0].score+' - '+c[1].score+' ')+c[1].team.displayName);t.dir='auto';info.appendChild(t);
 info.appendChild(el('small','',x.l[1]+'، '+(st==='in'?'مباشر الآن':new Date(x.e.date).toLocaleString('ar',{weekday:'long',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'، على '+x.l[2]));row.innerHTML=ic(st==='in'?'live-match':'stadium');row.appendChild(info);
-var ch=every().filter(function(k){return x.l[3].test(k.name)});
-if(ch.length&&st!=='post')row.appendChild(btn(ic('play'),'شاهد',function(){sheet('اختر القناة',ch.map(function(k,i){return[i,k.name]}),-1,function(i){open_(ch[i])})}));V.appendChild(row)})})};
+var id=x.e.id;
+function watch(k){var m_=load('matchCh',{});m_[id]=k.id;save('matchCh',m_);open_(k)}
+function list(ch){sheet(ch.length?'القنوات الناقلة ('+x.l[2]+')':'ما عندك قناة '+x.l[2]+'. أضف اشتراكك من «قنواتي»',ch.length?ch.map(function(k,i){return[i,k.name]}):[[-1,'حسناً']],-2,function(i){if(i>-1)watch(ch[i])})}
+function tap(){var ch=chans(x.l[3]),last_=load('matchCh',{})[id],k=ch.filter(function(c){return c.id===last_})[0];
+ if(st!=='in'||!ch.length)return list(ch);watch(k||ch[0])}
+if(st!=='post'){row.tabIndex=0;row.style.cursor='pointer';row.onclick=tap;row.onkeydown=function(e){if(e.key==='Enter'&&e.target===row)tap()};
+ row.appendChild(btn(ic('tv'),'القنوات',function(e){e.stopPropagation();list(chans(x.l[3]))}))}
+V.appendChild(row)})})};
