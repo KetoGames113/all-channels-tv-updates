@@ -13,9 +13,9 @@ function vkey(c){if(c._v!==undefined)return c._v;var w=SMART.words(SMART.toEn(cl
  /* الأسماء غير المشهورة ما تندمج بين الدول حتى ما نخلط قنوات مختلفة */
  return c._v=w.join('')+(BRAND.test(s)?'':'|'+(c.c||''))}
 var ARABC=/^(AE|BH|DZ|EG|IQ|JO|KW|LB|LY|MA|MR|OM|PS|QA|SA|SD|SY|TN|YE)$/,pref=load('pref',{}),vmap,vm1,vm2;
-function variantsOf(c){mineAll();if(!vmap||vm1!==all||vm2!==mc){vm1=all;vm2=mc;vmap={};var seen={};every().forEach(function(x){if(seen[x.id])return;seen[x.id]=1;var k=vkey(x);(vmap[k]=vmap[k]||[]).push(x)})}return vmap[vkey(c)]||[c]}
+function variantsOf(c){if(set.tv)return[c.base||c];mineAll();if(!vmap||vm1!==all||vm2!==mc){vm1=all;vm2=mc;vmap={};var seen={};every().forEach(function(x){if(seen[x.id])return;seen[x.id]=1;var k=vkey(x);(vmap[k]=vmap[k]||[]).push(x)})}return vmap[vkey(c)]||[c]}
 function rank(c){return(c.s.length?100:0)+(isMine(c)?200:0)+(pref[vkey(c)]===c.id?50:0)+(state(c.id)===1?20:state(c.id)===0?-30:0)+(/arab|عرب/i.test(c.name)?9:0)+(ARABC.test(c.c)?5:0)}
-window.merge_=function(a){if(!set.merge)return a;var by={},out=[];a.forEach(function(c){var k=vkey(c);if(!by[k]){by[k]=[];out.push(by[k])}by[k].push(c)});
+window.merge_=function(a){if(!set.merge||set.tv)return a;var by={},out=[];a.forEach(function(c){var k=vkey(c);if(!by[k]){by[k]=[];out.push(by[k])}by[k].push(c)});
  return out.map(function(m){if(m.length<2)return m[0];var best=m.slice().sort(function(x,y){return rank(y)-rank(x)})[0],o=Object.create(best);o.base=best;o.nv=m.length;o.name=cleanName(best.name);o._g=undefined;return o})};
 var card0=card;card=function(c){var b=card0(c);if(c.nv>1){var e=el('em','num vn','×'+c.nv);e.title=c.nv+' نسخ';b.appendChild(e)}return b};
 function isMine(c){return String(c.id).indexOf('my:')===0}

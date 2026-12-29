@@ -1,8 +1,10 @@
 /* وضع الرسيفر: ترقيم القنوات، دليل القنوات، والتحكم بالريموت */
-var pins=load('pins',{}),nums={},tvReady=false,prevCh=null,tvCache=null;
+var byId=null,pins=load('pins',{}),nums={},tvReady=false,prevCh=null,tvCache=null;
 function savePins(){save('pins',pins);tvCache=null}
 /* رقم القناة ثابت: اللي تحدده بنفسك أولاً، والباقي يأخذ أول رقم فاضي ويبقى محفوظ */
 function tvAll(){mineAll();if(tvCache&&tvCache.a===all&&tvCache.m===mc)return tvCache.list;
+ /* قائمة مستقبَلة: الأرقام جاهزة من المرسل، ما في داعي نحسبها */
+ if(all.length&&load('recv',0)){var u={},o=[],later=[],top=0,add=function(c,n){u[n]=1;top=Math.max(top,n);o.push({c:c,n:n})};every().forEach(function(c){if(!c.s.length)return;var p=pins[c.id];if(p&&!u[p])add(c,p);else if(c.num)later.push(c)});var moved=[];later.forEach(function(c){u[c.num]?moved.push(c):add(c,c.num)});moved.forEach(function(c){add(c,top+1)});o.sort(function(a,b){return a.n-b.n});var m={};o.forEach(function(x){m[x.c.id]=x.n});tvCache={a:all,m:mc,list:o,at:m};return o}
  var seen={},ids={},base=[];every().forEach(function(c){if(ids[c.id]||!c.s.length)return;ids[c.id]=1;var k=vkey(c);if(seen[k]&&!pins[c.id]&&!nums[c.id])return;seen[k]=1;base.push(c)});
  var used={},out=[],rest=[],changed=false,n=1;
  base.forEach(function(c){var p=pins[c.id];if(p&&!used[p]){used[p]=1;out.push({c:c,n:p})}else rest.push(c)});
@@ -14,9 +16,9 @@ function tvSources(){return[['all','كل القنوات'],['fav','المفضلة
 function tvList(id){id=id||set.tl||'all';if(id==='all')return tvAll();
  if(id==='fav')return tvAll().filter(function(x){return favs[x.c.id]});
  var L=lists.filter(function(l){return l.id===id})[0];if(!L)return tvAll();
- var by={};every().forEach(function(c){if(!by[c.id])by[c.id]=c});
+ mineAll();if(!byId||byId.a!==all||byId.m!==mc){byId={a:all,m:mc,v:{}};every().forEach(function(c){if(!byId.v[c.id])byId.v[c.id]=c})}var by=byId.v;
  return L.ids.filter(function(i){return by[i]}).map(function(i,k){return{c:by[i],n:k+1}})}
-function tvIndex(l,c){if(!c)return-1;for(var i=0;i<l.length;i++)if(l[i].c.id===c.id)return i;var k=vkey(c.base||c);for(i=0;i<l.length;i++)if(vkey(l[i].c)===k)return i;return-1}
+function tvIndex(l,c){if(!c)return-1;for(var i=0;i<l.length;i++)if(l[i].c.id===c.id)return i;if(set.tv)return-1;var k=vkey(c.base||c);for(i=0;i<l.length;i++)if(vkey(l[i].c)===k)return i;return-1}
 function tvNum(c){if((set.tl||'all')==='all'){tvAll();return tvCache.at[c.id]||''}var l=tvList(),i=tvIndex(l,c);return i<0?'':l[i].n}
 function setNumber(c,n){var id=set.tl,L=lists.filter(function(l){return l.id===id})[0];n=Math.floor(+n);if(!(n>0&&n<100000))return false;
  if(L){var i=L.ids.indexOf(c.id);if(i<0)return false;L.ids.splice(i,1);L.ids.splice(Math.min(n-1,L.ids.length),0,c.id);saveLists()}
