@@ -58,9 +58,16 @@ function q_(s){return String(s||'').replace(/["\r\n]/g,' ')}
 function buildM3U(){var t=['#EXTM3U x-app="all-channels"'],seen={},n=0;every().forEach(function(c){if(seen[c.id]||!c.s.length)return;seen[c.id]=1;n++;
   var inl=lists.filter(function(l){return l.ids.indexOf(c.id)>-1}).map(function(l){return q_(l.name).replace(/\|/g,' ')}).join('|');
   c.s.forEach(function(u){t.push('#EXTINF:-1 tvg-id="'+q_(c.id)+'" tvg-logo="'+q_(c.logo)+'" tvg-country="'+q_(c.c)+'" group-title="'+q_(c.cats.join(';'))+'"'+(u[1]?' x-q="'+u[1]+'"':'')+(favs[c.id]?' x-fav="1"':'')+(inl?' x-lists="'+inl+'"':'')+','+q_(c.name),u[0])})});return{text:t.join('\n'),n:n}}
+/* التصدير يحتاج APK جديد: نعرض رقم المثبت ونثبّت من هنا إذا النسخة تدعم */
+function needApk(){var v=App.apkVersion?App.apkVersion():0,box=dialog('التصدير يحتاج تحديث ملف التطبيق (APK)');
+ box.appendChild(el('p','','المثبت عندك: '+(v||'نسخة قديمة')+' · المطلوب: 47 أو أحدث. '+(App.installApk?'':'نزّله من ketogames113.github.io/all-channels-tv-download وثبّته فوق الحالي، بدون حذف القديم.')));
+ if(App.installApk)box.appendChild(btn('','تنزيل وتثبيت',function(){if(!window.KEY)return toast('انتظر ثواني وجرب مرة ثانية.');apkStatus('جاري تنزيل التحديث…');App.installApk(DL+'?t='+Date.now(),KEY)}));
+ var x=btn('','إغلاق',function(){$('sheet').hidden=true});box.appendChild(x);(box.querySelector('button')||x).focus()}
 function exportAll(){var r=buildM3U(),name='all-channels.m3u';if(!r.n)return toast('ما فيه قنوات للتصدير.');
- if(window.App&&App.saveFile&&window.KEY){var p=App.saveFile(r.text,KEY);return toast(p?'انحفظ '+r.n+' قناة في '+p:'تعذر الحفظ.')}
- if(window.App&&/Android/i.test(navigator.userAgent))return toast('ثبّت أحدث نسخة APK حتى يشتغل التصدير.');
+ if(window.App&&/Android/i.test(navigator.userAgent)){
+  if(!App.saveFile)return needApk();
+  /* المفتاح يوصل بعد اكتمال تحميل الصفحة: ننتظره بدل ما نقول إن النسخة قديمة */
+  var save_=function(left){if(!window.KEY){if(left)return setTimeout(function(){save_(left-1)},1000);return toast('التطبيق لسا يحمّل. سكره وافتحه وجرب مرة ثانية.')}var p=App.saveFile(r.text,KEY);toast(p?'انحفظ '+r.n+' قناة في '+p:'تعذر الحفظ على الجهاز.')};return save_(10)}
  var a=el('a');a.href=URL.createObjectURL(new Blob([r.text],{type:'audio/x-mpegurl'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('تصدير '+r.n+' قناة: '+name)}
 /* يرجع نفس القنوات: المعروفة تاخذ روابطها، والباقي ينضاف لقنواتي، مع المفضلة والقوائم */
 function restore(text){var ch={},order=[],cur_;text.split(/\r?\n/).forEach(function(l){l=l.trim();if(l.indexOf('#EXTINF')===0){var g=function(k){var m=new RegExp(k+'="([^"]*)"').exec(l);return m?m[1]:''},name=l.slice(l.lastIndexOf('",')>-1?l.lastIndexOf('",')+2:l.indexOf(',')+1).trim();cur_={id:g('tvg-id'),name:name,logo:g('tvg-logo'),c:g('tvg-country'),cats:g('group-title'),q:+g('x-q')||0,fav:g('x-fav'),lists:g('x-lists')}}
