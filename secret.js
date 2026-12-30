@@ -1,11 +1,11 @@
 /* المساحة السرية: تخزين مستقل، ما تدخل في البحث ولا السجل ولا التصدير ولا المشاركة */
-(function(){var data=null,box=null,stack=[],picking=0,taps=0,last=0,sh={},q=[],run=0,plist=[],P=$('player'),bar=null;
+(function(){var data=null,box=null,stack=[],picking=0,taps=0,last=0,sh={},q=[],run=0,after=null,plist=[],P=$('player'),bar=null;
 function load_(){return dbGet('secret').then(function(x){data=x||{name:'',lists:[]}})}
 function keep(){return dbSet('secret',data).then(function(ok){if(!ok)toast('تعذر الحفظ على الجهاز')})}
 $('nav').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.textContent.trim()!=='قوائمي'){taps=0;return}
  var n=Date.now();taps=n-last<1200?taps+1:1;last=n;if(taps>=5){taps=0;load_().then(function(){stack=[];data.name?show(home):show(naming)})}},true);
 function show(fn){stack.push(fn);draw()}
-function draw(){q=[];if(!box){box=el('div');box.id='secret';document.body.appendChild(box)}box.innerHTML='';stack[stack.length-1]()}
+function draw(){q=[];after=null;if(!box){box=el('div');box.id='secret';document.body.appendChild(box)}box.innerHTML='';stack[stack.length-1]()}
 function exit(){closeP();q=[];if(box)box.remove();box=null;stack=[];data=null;plist=[]}
 function back(){stack.pop();stack.length?draw():exit()}
 function head(t){var h=el('div','shead');h.appendChild(btn(ic('back'),null,back));var b=el('b','',t);b.dir='auto';h.appendChild(b);h.appendChild(btn(ic('close'),null,exit));box.appendChild(h)}
@@ -36,19 +36,19 @@ function channels(l){if(l._c)return l._c;var by={},out=[],logos={};all.forEach(f
 function paint(c){if(!box)return;[].forEach.call(box.querySelectorAll('.card'),function(b){if(b.getAttribute('data-id')===c.id)badge(b,c.id in sh?sh[c.id]:-1)})}
 /* فحص قنوات الصفحة المعروضة، ويتوقف وقت المشاهدة بملء الشاشة */
 function pump_(){var max=P.hidden?4:P.classList.contains('mini')?1:0;while(run<max&&q.length)(function(c){if(c.id in sh)return;run++;var i=0,mine_=sh;
-  (function next(){test(c.s[i][0]).then(function(ok){if(!ok&&++i<c.s.length&&i<6)return next();run--;if(navigator.onLine){mine_[c.id]=ok?1:0;if(ok&&i)c.s.unshift(c.s.splice(i,1)[0]);paint(c)}pump_()})})()})(q.shift())}
+  (function next(){test(c.s[i][0]).then(function(ok){if(!ok&&++i<c.s.length&&i<6)return next();run--;if(navigator.onLine){mine_[c.id]=ok?1:0;if(ok&&i)c.s.unshift(c.s.splice(i,1)[0]);paint(c)}if(box&&after&&!q.length&&!run){var f=after;after=null;f()}else if(after){var e=box&&box.querySelector('.sprog');if(e)e.textContent='جاري الفحص، باقي '+(q.length+run)}pump_()})})()})(q.shift())}
 setInterval(function(){if(box)pump_()},2000);
 function card_(c){var b=btn('',null,function(){openP(c)},'card'),l=el('div','logo');l.innerHTML=ic('channel-placeholder');if(c.logo){var i=el('img');i.loading='lazy';i.onload=function(){l.className='logo has'};i.onerror=function(){l.innerHTML=ic('channel-placeholder')};l.innerHTML='';l.className='logo has';l.appendChild(i);i.src=c.logo}
  b.appendChild(l);var nm=el('span','nm',c.name);nm.dir='auto';b.appendChild(nm);b.setAttribute('data-id',c.id);if(c.s.length>1)b.appendChild(el('em','num','×'+c.s.length));if(c.id in sh)badge(b,sh[c.id]);return b}
-function listView(l){var find='',page=0;return function(){head(l.n);var s=input('ابحث',find),g=el('div','sgrid'),pg=el('div','spg');box.appendChild(g);box.appendChild(pg);
- function fill(){g.innerHTML='';pg.innerHTML='';var a=channels(l).filter(function(c){return norm(c.name).indexOf(norm(find))>-1}),here=a.slice(page*60,page*60+60);plist=a;
-  here.forEach(function(c){g.appendChild(card_(c))});if(page)pg.appendChild(btn('','السابق',function(){page--;fill()},'row'));if((page+1)*60<a.length)pg.appendChild(btn('','التالي',function(){page++;fill()},'row'));q=here.slice();pump_()}
+function listView(l){var find='',page=0;return function(){head(l.n);var s=input('ابحث',find),sb=btn('','',function(){sheet('ترتيب حسب',SORTS.map(function(x){return x[0]==='new'?['new','عكس ترتيب القائمة (الأحدث أولاً)']:x}),data.sort||'',function(x){data.sort=x;keep();page=0;fill()})},'row wide'),pr=el('p','sprog'),g=el('div','sgrid'),pg=el('div','spg');box.appendChild(sb);box.appendChild(pr);box.appendChild(g);box.appendChild(pg);
+ function fill(){g.innerHTML='';after=null;pr.textContent='';var k=data.sort||'';sb.textContent='ترتيب: '+(k==='new'?'عكس ترتيب القائمة':sortName(k));pg.innerHTML='';var found_=channels(l).filter(function(c){return norm(c.name).indexOf(norm(find))>-1}),ch=channels(l),a=sortBy(found_,k,function(c){return c.id in sh?sh[c.id]:-1},data.seen||{},function(c){return-ch.indexOf(c)}),here=a.slice(page*60,page*60+60);plist=a;
+  here.forEach(function(c){g.appendChild(card_(c))});if(page)pg.appendChild(btn('','السابق',function(){page--;fill()},'row'));if((page+1)*60<a.length)pg.appendChild(btn('','التالي',function(){page++;fill()},'row'));var todo=needsTest(k)?found_.filter(function(c){return!(c.id in sh)}):[];if(todo.length){after=fill;pr.textContent='جاري الفحص، باقي '+todo.length;q=todo}else q=here.slice();pump_()}
  s.oninput=function(){find=s.value;page=0;fill()};fill();
  row('إعادة فحص القنوات',function(){sh={};fill()});
  row('عرض ملف M3U',function(){show(function(){head(l.n+'.m3u');var p=el('pre','',['#EXTM3U'].concat(l.items.slice(0,500).map(function(x){return'#EXTINF:-1,'+x[0]+'\n'+x[1]})).join('\n'));p.dir='ltr';box.appendChild(p)})});
  row('حذف القائمة',function(){show(confirmDel(l))})}}
 /* المشغل الأصلي نفسه، بدون سجل ولا مفضلة ولا بحث عن روابط */
-function openP(c){tp=-1;cur=c;P.hidden=false;document.body.style.overflow=P.classList.contains('mini')?'':'hidden';buildUI();fit=set.fit;v.style.objectFit=['contain','cover','fill'][fit];ui.style.setProperty('--b',set.btn+'px');v.defaultPlaybackRate=v.playbackRate=set.speed;play(0);if(!P.classList.contains('mini'))playBtn.focus();poke()}
+function openP(c){(data.seen=data.seen||{})[c.id]=Date.now();keep();tp=-1;cur=c;P.hidden=false;document.body.style.overflow=P.classList.contains('mini')?'':'hidden';buildUI();fit=set.fit;v.style.objectFit=['contain','cover','fill'][fit];ui.style.setProperty('--b',set.btn+'px');v.defaultPlaybackRate=v.playbackRate=set.speed;play(0);if(!P.classList.contains('mini'))playBtn.focus();poke()}
 var mark0=mark;mark=function(id,s){if(cur&&cur.priv&&cur.id===id){if(s||navigator.onLine){sh[id]=s;paint(cur)}return}mark0(id,s)};
 var fail0=fail;fail=function(){if(!cur.priv)return fail0();if(si+1<cur.s.length)return play(si+1);stop();mark(cur.id,0);spin('هذي القناة ما تشتغل الآن',true);ui.classList.remove('off')};
 var zap0=zap;zap=function(d){if(!cur.priv)return zap0(d);var i=plist.indexOf(cur);if(plist.length)openP(plist[((i<0?0:i+d)+plist.length)%plist.length])};

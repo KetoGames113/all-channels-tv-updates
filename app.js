@@ -82,12 +82,13 @@ function render(){var V=$('view'),name;$('nav').innerHTML='';NAV.forEach(functio
  if(q)list=SMART.search(list,$('q').value,function(c){return!!qc[c.c]},skel);
  if(window.merge_&&view!=='lists')list=merge_(list);
  if(grp){list=SMART.order(list.filter(function(c){var g=SMART.group(c);return g&&g.k===grp.key}));V.appendChild(btn(ic('back'),'رجوع · '+grp.name,closeGroup,'row wide'))}
+ if(window.sortList)list=sortList(list,V);
  if(view==='lists')listTools(V);
  else if(!grp){var LK=[[0,'كل القنوات'],[1,'اللي فيها رابط فقط'],[2,'اللي ما فيها رابط فقط']];V.appendChild(btn(ic('link'),'فلترة: '+LK[set.links||0][1],function(){sheet('فلترة حسب الرابط',LK,set.links,function(x){set.links=x;save('set',set);page=0;render()})},'row wide'+(set.links?' on':'')))}
  if(view==='mine'&&!grp){if(load('lastImp',''))V.appendChild(el('p','row wide','آخر إضافة: '+load('lastImp','')));V.appendChild(btn(ic('plus'),'رفع ملف M3U من الجهاز',function(){addUrl(true)},'row wide'));var add=btn(ic('link'),'إضافة رابط أو قائمة M3U',function(){addUrl()},'row wide');V.appendChild(add);V.appendChild(btn(ic('link'),'نسخ كل روابطي (M3U)',copyMine,'row wide'));V.appendChild(btn(ic('link'),'تصدير كل القنوات (M3U)',exportAll,'row wide'));V.appendChild(btn(ic('plus'),'استيراد نسخة مصدّرة',importAll,'row wide'))}
  if(view==='home'&&!q&&!cat&&!country&&!page&&!grp&&recent.length){var r=el('div','row wide');r.appendChild(el('b','','تابع المشاهدة'));src.filter(function(c){return recent.indexOf(c.id)>-1}).slice(0,4).forEach(function(c){r.appendChild(btn(ic('play'),c.name,function(){open_(c)}))});V.appendChild(r)}
  $('h').appendChild(el('small','count',list.length.toLocaleString('en')+' قناة'));
- items=set.group&&!set.tv&&!grp&&view!=='lists'?SMART.bundle(list):list;
+ items=set.group&&!set.sort&&!set.tv&&!grp&&view!=='lists'?SMART.bundle(list):list;
  var pages=set.per?Math.max(1,Math.ceil(items.length/set.per)):1;page=Math.min(page,pages-1);queue=[];
  /* "الكل": نعرض على دفعات أثناء النزول حتى ما يعلق الجهاز، ونحتفظ بالموضع بعد الرجوع من المشغل */
  var key=[view,cat,country,q,grp&&grp.key,lid].join('|');if(key!==shownKey){shownKey=key;shown=CHUNK}
