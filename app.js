@@ -29,6 +29,9 @@ function init(D){var dn;try{dn=new Intl.DisplayNames(['ar'],{type:'region'})}cat
 var mc=null;
 function mineAll(){return mc||(mc=mine.map(mk))}
 function every(){return mineAll().concat(all)}
+/* عربي: اسم بحروف عربية أو فيه arab، أو قناة من دولة عربية */
+function isAr(c){return/[\u0621-\u064A]|arab/i.test(c.name)||/^(AE|BH|DZ|EG|IQ|JO|KW|LB|LY|MA|MR|OM|PS|QA|SA|SD|SY|TN|YE)$/.test(c.c)}
+var LANGS=['الكل','عربي','أجنبي'];
 function sheet(title,items,sel,cb,search){var s=$('sheet'),box=el('div'),ul=el('div'),from=document.activeElement;s.innerHTML='';s.hidden=false;ul.style.display='contents';box.appendChild(el('b','',title));
  function close(){s.hidden=true;from.focus()}
  function draw(q){ul.innerHTML='';items.forEach(function(x){if(!q||norm(x[1]).indexOf(q)>-1||(x[2]||'').indexOf(q)>-1){var o=btn('',x[1],function(){close();cb(x[0])},x[0]===sel?'on':'');if(x[3])o.insertBefore(flag(x[3]),o.firstChild);ul.appendChild(o)}})}
@@ -78,13 +81,14 @@ function render(){var V=$('view'),name;$('nav').innerHTML='';NAV.forEach(functio
  var q=norm($('q').value.trim()),k=skel(q),qc={};if(q.length>2)countries.forEach(function(c){if(c.n.indexOf(q)>-1)qc[c.code]=1});
  var src=view==='mine'?mineAll():every();
  if(view==='lists'){var L=curList();if(!L)return listsHome(V);src=src.filter(function(c){return L.ids.indexOf(c.id)>-1});var seenId={};src=src.filter(function(c){return!seenId[c.id]&&(seenId[c.id]=1)})}
- list=src.filter(function(c){return!(set.hideBad&&state(c.id)===0)&&(view!=='fav'||favs[c.id])&&(view!=='home'||!cat||c.cats.indexOf(cat)>-1)&&(!country||c.c===country)&&(view==='lists'||!set.links||(set.links===1)===!!c.s.length)});
+ list=src.filter(function(c){return!(set.hideBad&&state(c.id)===0)&&(view!=='fav'||favs[c.id])&&(view!=='home'||!cat||c.cats.indexOf(cat)>-1)&&(!country||c.c===country)&&(view==='lists'||!set.links||(set.links===1)===!!c.s.length)&&(view==='lists'||!set.alang||isAr(c)===(set.alang===1))});
  if(q)list=SMART.search(list,$('q').value,function(c){return!!qc[c.c]},skel);
  if(window.merge_&&view!=='lists')list=merge_(list);
  if(grp){list=SMART.order(list.filter(function(c){var g=SMART.group(c);return g&&g.k===grp.key}));V.appendChild(btn(ic('back'),'رجوع · '+grp.name,closeGroup,'row wide'))}
  if(window.sortList)list=sortList(list,V);
  if(view==='lists')listTools(V);
- else if(!grp){var LK=[[0,'كل القنوات'],[1,'اللي فيها رابط فقط'],[2,'اللي ما فيها رابط فقط']];V.appendChild(btn(ic('link'),'فلترة: '+LK[set.links||0][1],function(){sheet('فلترة حسب الرابط',LK,set.links,function(x){set.links=x;save('set',set);page=0;render()})},'row wide'+(set.links?' on':'')))}
+ else if(!grp){V.appendChild(btn(ic('globe'),'اللغة: '+LANGS[set.alang||0],function(){sheet('فلترة اللغة',LANGS.map(function(n,i){return[i,n]}),set.alang||0,function(x){set.alang=x;save('set',set);page=0;render()})},'row wide'+(set.alang?' on':'')));
+ var LK=[[0,'كل القنوات'],[1,'اللي فيها رابط فقط'],[2,'اللي ما فيها رابط فقط']];V.appendChild(btn(ic('link'),'فلترة: '+LK[set.links||0][1],function(){sheet('فلترة حسب الرابط',LK,set.links,function(x){set.links=x;save('set',set);page=0;render()})},'row wide'+(set.links?' on':'')))}
  if(view==='mine'&&!grp){if(load('lastImp',''))V.appendChild(el('p','row wide','آخر إضافة: '+load('lastImp','')));V.appendChild(btn(ic('plus'),'رفع ملف M3U من الجهاز',function(){addUrl(true)},'row wide'));var add=btn(ic('link'),'إضافة رابط أو قائمة M3U',function(){addUrl()},'row wide');V.appendChild(add);V.appendChild(btn(ic('link'),'نسخ كل روابطي (M3U)',copyMine,'row wide'));V.appendChild(btn(ic('link'),'تصدير كل القنوات (M3U)',exportAll,'row wide'));V.appendChild(btn(ic('plus'),'استيراد نسخة مصدّرة',importAll,'row wide'))}
  if(view==='home'&&!q&&!cat&&!country&&!page&&!grp&&recent.length){var r=el('div','row wide');r.appendChild(el('b','','تابع المشاهدة'));src.filter(function(c){return recent.indexOf(c.id)>-1}).slice(0,4).forEach(function(c){r.appendChild(btn(ic('play'),c.name,function(){open_(c)}))});V.appendChild(r)}
  $('h').appendChild(el('small','count',list.length.toLocaleString('en')+' قناة'));
