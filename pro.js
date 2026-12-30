@@ -26,7 +26,7 @@ zap=function(d){var seen={},l=(list.length?list:every()).map(function(c){return 
  var i=l.map(vkey).indexOf(vkey(cur));if(l.length)open_(l[((i<0?0:i+d)+l.length)%l.length])};
 /* ---- أزرار المشغل ---- */
 function cname(code){var x=countries.filter(function(c){return c.code===code})[0];return x?x.name:code}
-var ui0=buildUI;buildUI=function(){ui0();var bot=ui.querySelector('.bot'),vs=variantsOf(cur);
+var ui0=buildUI;buildUI=function(){ui0();if(cur.priv)return;var bot=ui.querySelector('.bot'),vs=variantsOf(cur);
  $('player').classList.toggle('hasvars',vs.length>1);
  if(vs.length>1){var r=el('div','vars');r.dir='rtl';vs.slice().sort(function(a,b){return a.name.localeCompare(b.name,'en',{numeric:true})}).forEach(function(c){var b=btn('','',function(){if(c!==cur)switchTo(c)},c.id===cur.id?'on':'');b.textContent=c.name+(c.s.length?'':' (بلا رابط)');if(c.c){var f=flag(c.c);f.style.cssText='position:static;width:20px;margin-inline-start:6px';f.title=cname(c.c);b.appendChild(f)}r.appendChild(b)});ui.querySelector('.top').appendChild(r)}
  bot.appendChild(btn(ic('retry'),'جلب سيرفرات',moreServers));

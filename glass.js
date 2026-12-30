@@ -7,7 +7,7 @@ var ui1=buildUI;buildUI=function(){ui1();
  var top=ui.querySelector('.top'),mid=ui.querySelector('.mid'),bot=ui.querySelector('.bot');
  var t=[].filter.call(top.children,function(e){return e.tagName==='BUTTON'}); /* back star plus rot pip moon fit */
  var more=[];function tuck(b,label){if(!b)return;b.classList.add('gx-hide');more.push([label,b])}
- tuck(t[2],'إضافة لقائمة');tuck(t[4],'نافذة عائمة');tuck(t[5],'تعتيم الشاشة');tuck(t[6],'ملاءمة الصورة');
+ if(cur.priv){t[1].classList.add('gx-hide');t[2].classList.add('gx-hide')}else tuck(t[2],'إضافة لقائمة');tuck(t[4],'نافذة عائمة');tuck(t[5],'تعتيم الشاشة');tuck(t[6],'ملاءمة الصورة');
  var bs=[].slice.call(bot.querySelectorAll('button'));tuck(bs[0],'الصوت');
  bs.forEach(function(b){var x=b.textContent.trim();if(/مباشر|السرعة|الجودة|جلب|بحث|رقم/.test(x))tuck(b,x)});
  playBtn.classList.add('gx-play');

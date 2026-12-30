@@ -86,7 +86,7 @@ addEventListener('keydown',function(e){var k=e.key,a=document.activeElement,typi
 /* نمنع نقرة الزر الأصلية وقت الدليل، ونشغّل عند رفع الإصبع حتى نميز الضغطة المطولة */
 addEventListener('keyup',function(e){if(e.key!=='Enter'||!enterDown)return;enterDown=false;eat(e);if(!enterLong&&guide)pickGuide()},true);
 var tvBack=window.goBack;window.goBack=function(){if(guide){closeGuide();return true}if(set.tv&&playing()&&$('sheet').hidden&&!ui.classList.contains('off')&&$('load').hidden){hideUi();return true}return tvBack()};
-var tvUi=buildUI;buildUI=function(){tvUi();var b=ui.querySelector('.bot');b.appendChild(btn('','☰ القنوات',openGuide));b.appendChild(btn('','123 رقم',keypad))};
+var tvUi=buildUI;buildUI=function(){tvUi();if(cur.priv)return;var b=ui.querySelector('.bot');b.appendChild(btn('','☰ القنوات',openGuide));b.appendChild(btn('','123 رقم',keypad))};
 var tvCard=card;card=function(c){var b=tvCard(c);if(set.tv&&String(c.id).indexOf('g:')!==0){var n=tvNum(c);if(n!=='')b.appendChild(el('em','chno',String(n)))}return b};
 var tvSettings=settings;settings=function(V){tvSettings(V);
  V.appendChild(btn(ic('tv'),'وضع الرسيفر (تلفاز): '+(set.tv?'مفعل':'متوقف'),function(){set.tv=set.tv?0:1;save('set',set);document.body.classList.toggle('tv',!!set.tv);render();var f=$('view').querySelector('button');if(f)f.focus()},'row wide'));
