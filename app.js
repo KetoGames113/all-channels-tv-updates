@@ -168,8 +168,9 @@ function buildUI(){ui.innerHTML='';ui.className='';locked=false;var top=el('div'
 function toast(t){var d=el('div','',t);d.dir='rtl';d.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;z-index:999;padding:12px;border-radius:10px;background:#222;color:#fff;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove()},3000)}
 function open_(c){if(!c.s||!c.s.length)return hunt(c);tp=-1;cur=c;recent=[c.id].concat(recent.filter(function(x){return x!==c.id})).slice(0,4);save('recent',recent);$('player').hidden=false;document.body.style.overflow='hidden';buildUI();fit=set.fit;v.style.objectFit=['contain','cover','fill'][fit];ui.style.setProperty('--b',set.btn+'px');v.defaultPlaybackRate=v.playbackRate=set.speed;play(0);playBtn.focus();poke()}
 function stop(){fetchRun++;stopTr();clearTimeout(timer);if(hls){hls.destroy();hls=null}v.removeAttribute('src');v.load()}
-function play(i){stop();si=i;var u=cur.s[i][0];title.textContent=cur.name+(cur.s.length>1?' ('+(i+1)+'/'+cur.s.length+')':'');timer=setTimeout(fail,15000);spin('جاري الاتصال'+(cur.s.length>1?'، سيرفر '+(i+1):''));
- if(window.Hls&&Hls.isSupported()&&!/\.(mp4|mkv|mp3|ts)(\?|$)/i.test(u)){hls=new Hls({maxBufferLength:20,backBufferLength:set.tv?10:60,startFragPrefetch:true});recover(hls);hls.loadSource(u);hls.attachMedia(v)}else v.src=u;startTr()}
+function play(i){stop();si=i;var u=cur.s[i][0];title.textContent=cur.name+(cur.s.length>1?' ('+(i+1)+'/'+cur.s.length+')':'');/* القوائم السرية: ننتقل للسيرفر الثاني أسرع */var quick=cur.priv&&i+1<cur.s.length;timer=setTimeout(fail,quick?7000:15000);spin('جاري الاتصال'+(cur.s.length>1?'، سيرفر '+(i+1):''));
+ if(window.Hls&&Hls.isSupported()&&!/\.(mp4|mkv|mp3|ts)(\?|$)/i.test(u)){var cfg={maxBufferLength:20,backBufferLength:set.tv?10:60,startFragPrefetch:true};
+  /* نبدأ بأوطأ جودة حتى تطلع الصورة بسرعة، وبعدها ترتفع تلقائياً */if(cur.priv){cfg.startLevel=0;cfg.manifestLoadingTimeOut=quick?6000:12000;cfg.manifestLoadingMaxRetry=1}hls=new Hls(cfg);recover(hls);hls.loadSource(u);hls.attachMedia(v)}else v.src=u;startTr()}
 /* محاولة استعادة البث قبل الانتقال لسيرفر ثاني */
 function recover(h){var net=0,media=0;h.on(Hls.Events.FRAG_BUFFERED,function(){net=media=0});
  h.on(Hls.Events.ERROR,function(e,d){if(!d.fatal||h!==hls)return;
